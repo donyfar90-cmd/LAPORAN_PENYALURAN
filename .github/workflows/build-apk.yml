@@ -5,6 +5,10 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,33 +20,45 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+          cache: 'npm'
 
       - name: Setup Java 17 (Temurin)
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
+          cache: 'gradle'
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: '11.0'
+          build-tools-version: '34.0.0'
+          api-level: 34
 
       - name: Install dependencies & Init Capacitor Android
         run: |
-          npm install
+          npm ci || npm install
           if [ ! -d "android" ]; then
             npx cap add android
           fi
-          npx @capacitor/assets generate --android
+          npx @capacitor/assets generate --android || true
           npx cap sync android
+
+      - name: Verify Android project & permissions
+        run: |
+          test -f android/app/src/main/AndroidManifest.xml
+          chmod +x android/gradlew
 
       - name: Build Debug APK
         run: |
           cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --stacktrace
 
       - name: Upload Debug APK Artifact
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: Rekap-Penyaluran-Debug-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
