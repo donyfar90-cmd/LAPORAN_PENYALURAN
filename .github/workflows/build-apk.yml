@@ -11,7 +11,6 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-      GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.workers.max=2 -Xmx3g"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -22,11 +21,10 @@ jobs:
           node-version: '20'
 
       - name: Setup Java 17 (Temurin)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
-          cache: 'gradle'
 
       - name: Prepare Android SDK & Licenses
         run: |
@@ -35,44 +33,22 @@ jobs:
 
       - name: Install dependencies & Init Capacitor Android
         run: |
-          npm install --no-audit --no-fund
+          npm install
           if [ ! -d "android" ]; then
             npx cap add android
           fi
           npx @capacitor/assets generate --android || true
           npx cap sync android
 
-      - name: Configure Gradle retries & timeouts
-        run: |
-          mkdir -p "$HOME/.gradle"
-          cat << 'EOF' > "$HOME/.gradle/gradle.properties"
-          org.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8
-          org.gradle.daemon=false
-          org.gradle.parallel=true
-          org.gradle.caching=true
-          systemProp.org.gradle.internal.http.connectionTimeout=60000
-          systemProp.org.gradle.internal.http.socketTimeout=60000
-          EOF
-
       - name: Verify Android project & permissions
         run: |
           test -f android/app/src/main/AndroidManifest.xml
           chmod +x android/gradlew
 
-      - name: Build Debug APK (with retry on transient network/artifact error)
+      - name: Build Debug APK
         run: |
           cd android
-          ATTEMPT=1
-          MAX_ATTEMPTS=3
-          until ./gradlew assembleDebug --no-daemon --refresh-dependencies; do
-            if [ "$ATTEMPT" -ge "$MAX_ATTEMPTS" ]; then
-              echo "Gagal setelah $MAX_ATTEMPTS percobaan"
-              exit 1
-            fi
-            echo "Percobaan $ATTEMPT gagal (kemungkinan gangguan jaringan/repository), coba ulang dalam 10 detik..."
-            ATTEMPT=$((ATTEMPT+1))
-            sleep 10
-          done
+          ./gradlew assembleDebug --stacktrace
 
       - name: Upload Debug APK Artifact
         if: success()
