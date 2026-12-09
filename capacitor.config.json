@@ -1,0 +1,13 @@
+{
+  "appId": "com.rekap.penyaluran.app",
+  "appName": "Rekap Penyaluran",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1500,
+      "backgroundColor": "#0f172a",
+      "showSpinner": false
+    }
+  }
+}

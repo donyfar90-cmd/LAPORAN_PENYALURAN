@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Rekap Penyaluran & Pendaftar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f1f5f9; }
+    .tab-active { color: #059669; border-bottom: 3px solid #059669; font-weight: 700; }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+  </style>
+</head>
+<body class="pb-24 text-slate-800">
+
+  <!-- Header -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-xl mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div>
+        <h1 class="text-lg font-bold tracking-tight flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
+          Rekap Penyaluran
+        </h1>
+        <p class="text-[11px] text-slate-400" id="subtitleInfo">Monitoring Pendaftar & Status Penyaluran</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="openModalTambah()" class="bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white text-xs font-semibold px-3 py-2 rounded-lg shadow transition">
+          + Input Data
+        </button>
+      </div>
+    </div>
+
+    <!-- Ringkasan Statistik Cepat -->
+    <div class="max-w-xl mx-auto px-4 pb-3.5 grid grid-cols-3 gap-2">
+      <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-2.5 text-center">
+        <div class="text-[11px] text-slate-400 uppercase font-medium">Terdaftar</div>
+        <div class="text-xl font-extrabold text-white mt-0.5" id="statTotal">0</div>
+      </div>
+      <div class="bg-emerald-950/80 border border-emerald-700/60 rounded-xl p-2.5 text-center">
+        <div class="text-[11px] text-emerald-300 uppercase font-medium">Tersalurkan</div>
+        <div class="text-xl font-extrabold text-emerald-400 mt-0.5" id="statSalur">0</div>
+      </div>
+      <div class="bg-amber-950/70 border border-amber-700/50 rounded-xl p-2.5 text-center">
+        <div class="text-[11px] text-amber-300 uppercase font-medium">Belum Salur</div>
+        <div class="text-xl font-extrabold text-amber-400 mt-0.5" id="statBelum">0</div>
+      </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="max-w-xl mx-auto px-4 pb-3">
+      <div class="flex justify-between text-[11px] text-slate-300 mb-1">
+        <span>Progres Penyaluran</span>
+        <span id="statPersen" class="font-bold text-emerald-400">0%</span>
+      </div>
+      <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+        <div id="progressBar" class="bg-emerald-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-xl mx-auto px-4 pt-4">
+
+    <!-- Filter Tabs -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 flex text-xs font-medium text-slate-500 mb-3 overflow-hidden">
+      <button onclick="setFilter('ALL')" id="tab-ALL" class="flex-1 py-2.5 text-center tab-active transition">
+        Semua (<span id="badgeAll">0</span>)
+      </button>
+      <button onclick="setFilter('SALUR')" id="tab-SALUR" class="flex-1 py-2.5 text-center transition">
+        Tersalurkan (<span id="badgeSalur">0</span>)
+      </button>
+      <button onclick="setFilter('BELUM')" id="tab-BELUM" class="flex-1 py-2.5 text-center transition">
+        Belum (<span id="badgeBelum">0</span>)
+      </button>
+    </div>
+
+    <!-- Search & Quick Actions -->
+    <div class="flex gap-2 mb-3">
+      <div class="relative flex-1">
+        <input type="text" id="searchInput" oninput="renderList()" placeholder="Cari nama, NIK/ID, alamat, atau no HP..."
+          class="w-full bg-white border border-slate-300 rounded-xl pl-3.5 pr-8 py-2.5 text-sm focus:outline-none focus:border-emerald-500 shadow-sm" />
+        <button onclick="document.getElementById('searchInput').value=''; renderList();" class="absolute right-2.5 top-2.5 text-slate-400 text-sm">✕</button>
+      </div>
+      <button onclick="openModalTools()" class="bg-white border border-slate-300 px-3 rounded-xl text-slate-700 text-xs font-semibold shadow-sm active:bg-slate-100">
+        ⚙️ Menu
+      </button>
+    </div>
+
+    <!-- Daftar Pendaftar -->
+    <div id="listContainer" class="space-y-2.5"></div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden text-center py-12 bg-white rounded-2xl border border-dashed border-slate-300 mt-2">
+      <div class="text-3xl mb-2">📋</div>
+      <p class="text-sm font-semibold text-slate-700">Belum ada data pendaftar</p>
+      <p class="text-xs text-slate-500 mt-1 px-6">Klik tombol <b>+ Input Data</b> di atas atau import file Excel/CSV dari menu.</p>
+      <button onclick="loadSampleData()" class="mt-4 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3.5 py-2 rounded-lg">
+        Isi Contoh Data Simulasi
+      </button>
+    </div>
+
+  </main>
+
+  <!-- Bottom Floating Summary Bar -->
+  <div class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 px-4 py-2.5 z-20 shadow-lg">
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-2">
+      <button onclick="exportExcel()" class="flex-1 bg-slate-900 text-white text-xs font-semibold py-2.5 rounded-xl active:scale-95 transition">
+        📥 Export Excel
+      </button>
+      <button onclick="shareRekapWA()" class="flex-1 bg-emerald-600 text-white text-xs font-semibold py-2.5 rounded-xl active:scale-95 transition">
+        📲 Kirim Rekap WA
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Tambah / Edit Data -->
+  <div id="modalForm" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center pb-3 border-b border-slate-100">
+        <h2 id="modalFormTitle" class="font-bold text-base text-slate-800">Tambah Pendaftar Baru</h2>
+        <button onclick="closeModal('modalForm')" class="text-slate-400 hover:text-slate-700 text-lg font-bold">✕</button>
+      </div>
+      <form id="formPendaftar" onsubmit="savePendaftar(event)" class="space-y-3 mt-3 text-sm">
+        <input type="hidden" id="editId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
+          <input type="text" id="inpNama" required placeholder="Contoh: Ahmad Fauzi" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">NIK / No. Daftar</label>
+            <input type="text" id="inpId" placeholder="REG-001" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">No. WhatsApp</label>
+            <input type="tel" id="inpHp" placeholder="08123456789" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Alamat / Wilayah / Kelompok</label>
+          <input type="text" id="inpAlamat" placeholder="Contoh: RT 02 / RW 05 Gayungan" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori / Jenis</label>
+            <input type="text" id="inpKategori" placeholder="Umum / Prioritas" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Status Penyaluran</label>
+            <select id="inpStatus" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white focus:outline-none focus:border-emerald-500">
+              <option value="BELUM">Belum Tersalurkan</option>
+              <option value="SALUR">Sudah Tersalurkan</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan / Nama Penerima Kuasa</label>
+          <input type="text" id="inpCatatan" placeholder="Opsional: diterima langsung / paket sembako" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div class="pt-2 flex gap-2">
+          <button type="button" onclick="closeModal('modalForm')" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-600 font-semibold">Batal</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-semibold shadow">Simpan Data</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Menu, Import & Cloud Sync -->
+  <div id="modalTools" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 shadow-xl max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+        <h2 class="font-bold text-base text-slate-800">Import, Export & Sinkronisasi</h2>
+        <button onclick="closeModal('modalTools')" class="text-slate-400 hover:text-slate-700 text-lg font-bold">✕</button>
+      </div>
+
+      <!-- Import Excel/CSV -->
+      <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+        <h3 class="text-xs font-bold text-slate-700 uppercase">1. Import Daftar Pendaftar (Excel / CSV)</h3>
+        <p class="text-[11px] text-slate-500">Kolom yang didukung: <b>Nama, ID, HP, Alamat, Kategori, Status, Catatan</b></p>
+        <div class="flex gap-2">
+          <label class="flex-1 bg-slate-800 text-white text-xs font-semibold py-2 px-3 rounded-lg text-center cursor-pointer">
+            📂 Pilih File Excel/CSV
+            <input type="file" accept=".xlsx,.xls,.csv" onchange="importExcel(event)" class="hidden" />
+          </label>
+          <button onclick="downloadTemplateExcel()" class="bg-white border border-slate-300 text-slate-700 text-xs font-semibold py-2 px-3 rounded-lg">
+            Template
+          </button>
+        </div>
+      </div>
+
+      <!-- Cloud Sync Cloudflare Worker -->
+      <div class="bg-emerald-50/70 p-3.5 rounded-xl border border-emerald-200 space-y-2">
+        <h3 class="text-xs font-bold text-emerald-900 uppercase">2. Sinkronisasi Online (Cloudflare Worker)</h3>
+        <p class="text-[11px] text-emerald-700">Opsional: isi URL Worker agar beberapa HP panitia bisa melihat jumlah & status penyaluran yang sama.</p>
+        <input type="url" id="workerUrlInput" placeholder="https://rekap-worker.akun.workers.dev" class="w-full text-xs border border-emerald-300 rounded-lg px-2.5 py-2 bg-white" />
+        <input type="text" id="workerKodeInput" placeholder="Kode Kegiatan (misal: bansos_2026)" class="w-full text-xs border border-emerald-300 rounded-lg px-2.5 py-2 bg-white" />
+        <div class="flex gap-2 pt-1">
+          <button onclick="saveWorkerConfig()" class="bg-emerald-700 text-white text-xs font-semibold py-2 px-3 rounded-lg">Simpan URL</button>
+          <button onclick="syncPull()" class="flex-1 bg-white border border-emerald-400 text-emerald-800 text-xs font-semibold py-2 rounded-lg">⬇️ Tarik Data</button>
+          <button onclick="syncPush()" class="flex-1 bg-emerald-600 text-white text-xs font-semibold py-2 rounded-lg">⬆️ Kirim Data</button>
+        </div>
+      </div>
+
+      <!-- Backup & Reset -->
+      <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+        <h3 class="text-xs font-bold text-slate-700 uppercase">3. Kelola Database Lokal</h3>
+        <div class="flex gap-2">
+          <button onclick="loadSampleData(); closeModal('modalTools');" class="flex-1 bg-white border border-slate-300 text-slate-700 text-xs font-semibold py-2 rounded-lg">
+            + Data Contoh
+          </button>
+          <button onclick="resetAllData()" class="flex-1 bg-rose-50 border border-rose-200 text-rose-600 text-xs font-semibold py-2 rounded-lg">
+            🗑️ Hapus Semua
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'rekap_penyaluran_data_v1';
+    const WORKER_CFG_KEY = 'rekap_penyaluran_worker_v1';
+    let records = [];
+    let currentFilter = 'ALL';
+
+    function init() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) records = JSON.parse(saved);
+      } catch (e) { records = []; }
+
+      try {
+        const cfg = JSON.parse(localStorage.getItem(WORKER_CFG_KEY) || '{}');
+        if (cfg.url) document.getElementById('workerUrlInput').value = cfg.url;
+        if (cfg.kode) document.getElementById('workerKodeInput').value = cfg.kode;
+      } catch (e) {}
+
+      renderAll();
+    }
+
+    function saveLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      renderAll();
+    }
+
+    function renderAll() {
+      updateStats();
+      renderList();
+    }
+
+    function updateStats() {
+      const total = records.length;
+      const salur = records.filter(r => r.status === 'SALUR').length;
+      const belum = total - salur;
+      const persen = total > 0 ? Math.round((salur / total) * 100) : 0;
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statSalur').textContent = salur;
+      document.getElementById('statBelum').textContent = belum;
+      document.getElementById('statPersen').textContent = persen + '%';
+      document.getElementById('progressBar').style.width = persen + '%';
+
+      document.getElementById('badgeAll').textContent = total;
+      document.getElementById('badgeSalur').textContent = salur;
+      document.getElementById('badgeBelum').textContent = belum;
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      ['ALL', 'SALUR', 'BELUM'].forEach(f => {
+        const el = document.getElementById('tab-' + f);
+        if (f === filter) el.classList.add('tab-active');
+        else el.classList.remove('tab-active');
+      });
+      renderList();
+    }
+
+    function renderList() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const container = document.getElementById('listContainer');
+      const empty = document.getElementById('emptyState');
+
+      const filtered = records.filter(r => {
+        if (currentFilter === 'SALUR' && r.status !== 'SALUR') return false;
+        if (currentFilter === 'BELUM' && r.status === 'SALUR') return false;
+        if (!q) return true;
+        return (
+          (r.nama || '').toLowerCase().includes(q) ||
+          (r.regId || '').toLowerCase().includes(q) ||
+          (r.alamat || '').toLowerCase().includes(q) ||
+          (r.hp || '').toLowerCase().includes(q) ||
+          (r.kategori || '').toLowerCase().includes(q)
+        );
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      container.innerHTML = filtered.map((item, idx) => {
+        const isSalur = item.status === 'SALUR';
+        return `
+          <div class="bg-white rounded-xl p-3.5 shadow-sm border ${isSalur ? 'border-emerald-200' : 'border-slate-200'} transition">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[11px] font-mono bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">${escapeHtml(item.regId || '#' + (idx+1))}</span>
+                  ${item.kategori ? `<span class="text-[10px] font-semibold bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full">${escapeHtml(item.kategori)}</span>` : ''}
+                </div>
+                <h3 class="font-bold text-slate-900 text-sm mt-1 truncate">${escapeHtml(item.nama)}</h3>
+                <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.alamat || 'Alamat tidak diisi')} ${item.hp ? '• ' + escapeHtml(item.hp) : ''}</p>
+                ${isSalur && item.waktuSalur ? `<p class="text-[11px] text-emerald-700 mt-1 font-medium">✓ Disalurkan: ${escapeHtml(item.waktuSalur)}</p>` : ''}
+                ${item.catatan ? `<p class="text-[11px] text-slate-500 italic mt-0.5">Catatan: ${escapeHtml(item.catatan)}</p>` : ''}
+              </div>
+              <div class="flex flex-col items-end gap-2 shrink-0">
+                <button onclick="toggleStatus('${item.uid}')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold shadow-sm active:scale-95 transition ${
+                    isSalur
+                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                      : 'bg-amber-500 text-white'
+                  }">
+                  ${isSalur ? '✓ Tersalurkan' : 'Salurkan'}
+                </button>
+                <div class="flex gap-2 text-[11px] text-slate-400">
+                  ${item.hp ? `<button onclick="kirimBuktiWA('${item.uid}')" class="text-emerald-600 font-semibold">WA</button>` : ''}
+                  <button onclick="openModalEdit('${item.uid}')" class="hover:text-slate-700">Edit</button>
+                  <button onclick="hapusData('${item.uid}')" class="hover:text-rose-600">Hapus</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleStatus(uid) {
+      const item = records.find(r => r.uid === uid);
+      if (!item) return;
+      if (item.status === 'SALUR') {
+        item.status = 'BELUM';
+        item.waktuSalur = '';
+      } else {
+        item.status = 'SALUR';
+        item.waktuSalur = formatNow();
+      }
+      saveLocal();
+    }
+
+    function openModalTambah() {
+      document.getElementById('modalFormTitle').textContent = 'Tambah Pendaftar Baru';
+      document.getElementById('editId').value = '';
+      document.getElementById('formPendaftar').reset();
+      document.getElementById('inpId').value = 'REG-' + String(records.length + 1).padStart(3, '0');
+      document.getElementById('modalForm').classList.remove('hidden');
+    }
+
+    function openModalEdit(uid) {
+      const item = records.find(r => r.uid === uid);
+      if (!item) return;
+      document.getElementById('modalFormTitle').textContent = 'Edit Data Pendaftar';
+      document.getElementById('editId').value = item.uid;
+      document.getElementById('inpNama').value = item.nama || '';
+      document.getElementById('inpId').value = item.regId || '';
+      document.getElementById('inpHp').value = item.hp || '';
+      document.getElementById('inpAlamat').value = item.alamat || '';
+      document.getElementById('inpKategori').value = item.kategori || '';
+      document.getElementById('inpStatus').value = item.status || 'BELUM';
+      document.getElementById('inpCatatan').value = item.catatan || '';
+      document.getElementById('modalForm').classList.remove('hidden');
+    }
+
+    function savePendaftar(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editId').value;
+      const status = document.getElementById('inpStatus').value;
+      const payload = {
+        nama: document.getElementById('inpNama').value.trim(),
+        regId: document.getElementById('inpId').value.trim(),
+        hp: document.getElementById('inpHp').value.trim(),
+        alamat: document.getElementById('inpAlamat').value.trim(),
+        kategori: document.getElementById('inpKategori').value.trim(),
+        status: status,
+        catatan: document.getElementById('inpCatatan').value.trim()
+      };
+
+      if (editId) {
+        const idx = records.findIndex(r => r.uid === editId);
+        if (idx !== -1) {
+          const wasSalur = records[idx].status === 'SALUR';
+          records[idx] = {
+            ...records[idx],
+            ...payload,
+            waktuSalur: status === 'SALUR' ? (wasSalur ? records[idx].waktuSalur : formatNow()) : ''
+          };
+        }
+      } else {
+        records.unshift({
+          uid: 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          ...payload,
+          waktuDaftar: formatNow(),
+          waktuSalur: status === 'SALUR' ? formatNow() : ''
+        });
+      }
+
+      saveLocal();
+      closeModal('modalForm');
+    }
+
+    function hapusData(uid) {
+      if (!confirm('Hapus data pendaftar ini?')) return;
+      records = records.filter(r => r.uid !== uid);
+      saveLocal();
+    }
+
+    function openModalTools() {
+      document.getElementById('modalTools').classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function formatNow() {
+      const d = new Date();
+      return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' +
+             d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function kirimBuktiWA(uid) {
+      const item = records.find(r => r.uid === uid);
+      if (!item || !item.hp) return;
+      let phone = item.hp.replace(/[^0-9]/g, '');
+      if (phone.startsWith('0')) phone = '62' + phone.slice(1);
+      const statusText = item.status === 'SALUR' ? 'SUDAH TERSALURKAN (' + (item.waktuSalur || '-') + ')' : 'TERDAFTAR (Menunggu Penyaluran)';
+      const msg = `Halo *${item.nama}* (${item.regId || '-'}),
+Status data Anda saat ini: *${statusText}*.
+Terima kasih.`;
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function shareRekapWA() {
+      const total = records.length;
+      const salurList = records.filter(r => r.status === 'SALUR');
+      const belumList = records.filter(r => r.status !== 'SALUR');
+      const persen = total > 0 ? Math.round((salurList.length / total) * 100) : 0;
+
+      let text = `*LAPORAN REKAP PENYALURAN*
+`;
+      text += `Update: ${formatNow()}
+
+`;
+      text += `• Total Terdaftar: *${total}*
+`;
+      text += `• Sudah Tersalurkan: *${salurList.length}* (${persen}%)
+`;
+      text += `• Belum Tersalurkan: *${belumList.length}*
+
+`;
+
+      if (salurList.length > 0) {
+        text += `*Daftar Sudah Tersalurkan:*
+`;
+        salurList.slice(0, 30).forEach((r, i) => {
+          text += `${i + 1}. ${r.nama} (${r.regId || '-'})
+`;
+        });
+        if (salurList.length > 30) text += `...dan ${salurList.length - 30} lainnya.
+`;
+      }
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    function exportExcel() {
+      if (records.length === 0) {
+        alert('Belum ada data untuk diexport.');
+        return;
+      }
+      const rows = records.map((r, i) => ({
+        'No': i + 1,
+        'ID / NIK': r.regId || '',
+        'Nama Lengkap': r.nama || '',
+        'No HP': r.hp || '',
+        'Alamat / Wilayah': r.alamat || '',
+        'Kategori': r.kategori || '',
+        'Status Penyaluran': r.status === 'SALUR' ? 'Tersalurkan' : 'Belum Tersalurkan',
+        'Waktu Salur': r.waktuSalur || '',
+        'Catatan': r.catatan || ''
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Rekap Penyaluran');
+      XLSX.writeFile(wb, `Rekap_Penyaluran_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+
+    function downloadTemplateExcel() {
+      const sample = [
+        { ID: 'REG-001', Nama: 'Budi Santoso', HP: '081234567890', Alamat: 'RT 01 RW 02', Kategori: 'Prioritas', Status: 'Tersalurkan', Catatan: 'Paket A' },
+        { ID: 'REG-002', Nama: 'Siti Aminah', HP: '085612345678', Alamat: 'RT 03 RW 02', Kategori: 'Umum', Status: 'Belum', Catatan: '' }
+      ];
+      const ws = XLSX.utils.json_to_sheet(sample);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Template');
+      XLSX.writeFile(wb, 'Template_Pendaftar.xlsx');
+    }
+
+    function importExcel(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const wb = XLSX.read(evt.target.result, { type: 'binary' });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const json = XLSX.utils.sheet_to_json(sheet);
+          let added = 0;
+          json.forEach((row, idx) => {
+            const nama = row.Nama || row['Nama Lengkap'] || row.nama || '';
+            if (!nama) return;
+            const rawStatus = String(row.Status || row['Status Penyaluran'] || '').toLowerCase();
+            const isSalur = rawStatus.includes('salur') || rawStatus.includes('sudah') || rawStatus === 'ya' || rawStatus === '1';
+            records.push({
+              uid: 'u_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+              regId: String(row.ID || row['ID / NIK'] || row.NIK || ('REG-' + String(records.length + 1).padStart(3, '0'))),
+              nama: String(nama).trim(),
+              hp: String(row.HP || row['No HP'] || row.Telepon || '').trim(),
+              alamat: String(row.Alamat || row['Alamat / Wilayah'] || '').trim(),
+              kategori: String(row.Kategori || '').trim(),
+              status: isSalur ? 'SALUR' : 'BELUM',
+              waktuSalur: isSalur ? formatNow() : '',
+              catatan: String(row.Catatan || '').trim()
+            });
+            added++;
+          });
+          saveLocal();
+          closeModal('modalTools');
+          alert(`Berhasil mengimpor ${added} data pendaftar.`);
+        } catch (err) {
+          alert('Gagal membaca file Excel/CSV: ' + err.message);
+        }
+      };
+      reader.readAsBinaryString(file);
+      e.target.value = '';
+    }
+
+    function loadSampleData() {
+      const samples = [
+        { uid: 's1', regId: 'REG-001', nama: 'H. Ahmad Subagyo', hp: '08123450001', alamat: 'RT 01 / RW 03 Gayungan', kategori: 'Lansia', status: 'SALUR', waktuSalur: formatNow(), catatan: 'Diterima langsung' },
+        { uid: 's2', regId: 'REG-002', nama: 'Siti Nurhaliza', hp: '08123450002', alamat: 'RT 02 / RW 03 Gayungan', kategori: 'Umum', status: 'SALUR', waktuSalur: formatNow(), catatan: '' },
+        { uid: 's3', regId: 'REG-003', nama: 'Slamet Riyadi', hp: '08123450003', alamat: 'RT 04 / RW 01 Ketintang', kategori: 'Prioritas', status: 'BELUM', waktuSalur: '', catatan: 'Menunggu jadwal sesi 2' },
+        { uid: 's4', regId: 'REG-004', nama: 'Dewi Kartika', hp: '08123450004', alamat: 'RT 02 / RW 02 Ketintang', kategori: 'Umum', status: 'BELUM', waktuSalur: '', catatan: '' }
+      ];
+      records = [...samples, ...records];
+      saveLocal();
+    }
+
+    function resetAllData() {
+      if (!confirm('Yakin hapus SEMUA data pendaftar di HP ini?')) return;
+      records = [];
+      saveLocal();
+      closeModal('modalTools');
+    }
+
+    function saveWorkerConfig() {
+      const url = document.getElementById('workerUrlInput').value.trim().replace(/\/$/, '');
+      const kode = document.getElementById('workerKodeInput').value.trim() || 'default_data';
+      localStorage.setItem(WORKER_CFG_KEY, JSON.stringify({ url, kode }));
+      alert('Konfigurasi Cloudflare Worker disimpan.');
+    }
+
+    async function syncPush() {
+      const url = document.getElementById('workerUrlInput').value.trim().replace(/\/$/, '');
+      const kode = document.getElementById('workerKodeInput').value.trim() || 'default_data';
+      if (!url) return alert('Isi URL Cloudflare Worker terlebih dahulu.');
+      try {
+        const res = await fetch(`${url}?kode=${encodeURIComponent(kode)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(records)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        alert('Data berhasil dikirim ke Cloud!');
+      } catch (e) {
+        alert('Gagal kirim ke Worker: ' + e.message);
+      }
+    }
+
+    async function syncPull() {
+      const url = document.getElementById('workerUrlInput').value.trim().replace(/\/$/, '');
+      const kode = document.getElementById('workerKodeInput').value.trim() || 'default_data';
+      if (!url) return alert('Isi URL Cloudflare Worker terlebih dahulu.');
+      try {
+        const res = await fetch(`${url}?kode=${encodeURIComponent(kode)}`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          records = data;
+          saveLocal();
+          closeModal('modalTools');
+          alert(`Berhasil menarik ${records.length} data dari Cloud!`);
+        }
+      } catch (e) {
+        alert('Gagal tarik data dari Worker: ' + e.message);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
