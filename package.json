@@ -1,20 +1,14 @@
 {
-  "name": "rekap-penyaluran-app",
-  "version": "1.4.0",
-  "description": "APK Rekap Penyaluran Si Bansos",
-  "main": "index.js",
-  "scripts": {
-    "build": "echo 'Static build ready'"
-  },
+  "name": "rekap-penyaluran-apk",
+  "version": "3.0.0",
+  "description": "Rekap Penyaluran - terhubung ke SiBansos Sync Server",
+  "main": "www/index.html",
+  "scripts": { "build": "echo 'Ready'" },
   "dependencies": {
-    "@capacitor/android": "^6.1.0",
-    "@capacitor/app": "^6.0.0",
-    "@capacitor/cli": "^6.1.0",
-    "@capacitor/core": "^6.1.0",
-    "@capacitor/splash-screen": "^6.0.0",
-    "@capacitor/status-bar": "^6.0.0"
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
   },
   "devDependencies": {
-    "@capacitor/assets": "^3.0.5"
+    "@capacitor/cli": "^6.1.2"
   }
 }
