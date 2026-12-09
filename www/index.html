@@ -199,6 +199,10 @@
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
+            <label class="block text-[11px] font-semibold text-indigo-900 mb-1">API Key Server</label>
+            <input type="password" id="serverApiKey" placeholder="SIBANSOS2026" class="w-full text-xs border border-indigo-300 rounded-lg px-2.5 py-2 bg-white font-mono" />
+          </div>
+          <div>
             <label class="block text-[11px] font-semibold text-indigo-900 mb-1">Kode Wilayah / Room</label>
             <input type="text" id="kodeWilayah" placeholder="contoh: gayungan_2026" class="w-full text-xs border border-indigo-300 rounded-lg px-2.5 py-2 bg-white" />
           </div>
@@ -241,6 +245,7 @@
 
   <script>
     const DEFAULT_SERVER_URL = 'https://sibansos-sync-server.kolekmsj.workers.dev';
+    const DEFAULT_API_KEY = 'SIBANSOS2026';
     const STORAGE_KEY = 'rekap_penyaluran_data_v4';
     const CFG_KEY = 'rekap_penyaluran_cfg_v4';
     let records = [];
@@ -276,19 +281,21 @@
         const parsed = JSON.parse(localStorage.getItem(CFG_KEY) || '{}');
         return {
           serverUrl: parsed.serverUrl || DEFAULT_SERVER_URL,
+          apiKey: parsed.apiKey || DEFAULT_API_KEY,
           kodeWilayah: parsed.kodeWilayah || '',
           serverPath: parsed.serverPath || '',
           autoSync: parsed.autoSync !== undefined ? !!parsed.autoSync : false,
           lastSyncLog: parsed.lastSyncLog || ''
         };
       } catch (e) {
-        return { serverUrl: DEFAULT_SERVER_URL, kodeWilayah: '', serverPath: '', autoSync: false, lastSyncLog: '' };
+        return { serverUrl: DEFAULT_SERVER_URL, apiKey: DEFAULT_API_KEY, kodeWilayah: '', serverPath: '', autoSync: false, lastSyncLog: '' };
       }
     }
 
     function loadConfig() {
       const cfg = getConfig();
       document.getElementById('serverUrl').value = cfg.serverUrl;
+      document.getElementById('serverApiKey').value = cfg.apiKey || DEFAULT_API_KEY;
       document.getElementById('kodeWilayah').value = cfg.kodeWilayah;
       document.getElementById('serverPath').value = cfg.serverPath;
       document.getElementById('chkAutoSync').checked = cfg.autoSync;
@@ -300,6 +307,7 @@
       const cfg = {
         ...prev,
         serverUrl: (document.getElementById('serverUrl').value || DEFAULT_SERVER_URL).trim().replace(/\/+$/, ''),
+        apiKey: (document.getElementById('serverApiKey').value || DEFAULT_API_KEY).trim(),
         kodeWilayah: document.getElementById('kodeWilayah').value.trim(),
         serverPath: document.getElementById('serverPath').value.trim().replace(/^\/+/, ''),
         autoSync: document.getElementById('chkAutoSync').checked
@@ -320,16 +328,19 @@
       document.getElementById('lblKodeWilayah').textContent = 'Wilayah: ' + (cfg.kodeWilayah || 'semua');
     }
 
-    function buildTargetUrl(cfg) {
-      let base = (cfg.serverUrl || DEFAULT_SERVER_URL).replace(/\/+$/, '');
-      if (cfg.serverPath) {
-        base += '/' + cfg.serverPath.replace(/^\/+/, '');
-      }
-      if (cfg.kodeWilayah) {
-        const sep = base.includes('?') ? '&' : '?';
-        base += `${sep}kode=${encodeURIComponent(cfg.kodeWilayah)}&wilayah=${encodeURIComponent(cfg.kodeWilayah)}`;
-      }
+    function buildTargetUrl(cfg, endpoint = '') {
+      let base = (cfg.serverUrl || DEFAULT_SERVER_URL).trim().replace(/\/+$/, '');
+      const prefix = (cfg.serverPath || '').trim().replace(/^\/+|\/+$/g, '');
+      if (prefix) base += '/' + prefix;
+      if (endpoint) base += '/' + endpoint.replace(/^\/+/, '');
       return base;
+    }
+
+    function serverHeaders(cfg) {
+      return {
+        'Content-Type': 'application/json',
+        'X-API-Key': cfg.apiKey || DEFAULT_API_KEY
+      };
     }
 
     // Lapisan HTTP tangguh: mencoba CapacitorHttp native (jika di APK) lalu fallback fetch + XHR dengan diagnosa detail
@@ -658,8 +669,12 @@
       try {
         const res = await smartHttpRequest(url, { method: 'GET' });
         const txt = await res.text();
-        setLog(`Tes OK (HTTP ${res.status}) • ${txt.slice(0, 120)}`, false);
-        alert(`Koneksi Berhasil! HTTP ${res.status}
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${txt.slice(0, 160)}`);
+        let info = {};
+        try { info = JSON.parse(txt); } catch (_) {}
+        if (info && info.ok === false) throw new Error(info.error || 'Server menolak koneksi');
+        setLog(`Tes OK (HTTP ${res.status}) • ${info.service || 'SiBansos Server'}`, false);
+        alert(`Koneksi Server Si Bansos berhasil! HTTP ${res.status}
 URL: ${url}`);
       } catch (e) {
         setLog(`Tes gagal: ${e.message}`, true);
@@ -670,15 +685,17 @@ ${e.message}`);
 
     async function pullFromServer(silent = false) {
       const cfg = saveConfigSilent();
-      const url = buildTargetUrl(cfg);
+      const url = buildTargetUrl(cfg, 'api/recipients');
       try {
-        const res = await smartHttpRequest(url, { method: 'GET' });
+        const res = await smartHttpRequest(url, { method: 'GET', headers: serverHeaders(cfg) });
         const rawText = await res.text();
-        if (!res.ok) throw new Error(`HTTP ${res.status}: ${rawText.slice(0, 100)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${rawText.slice(0, 180)}`);
         let json = {};
-        try { json = JSON.parse(rawText); } catch (_) { json = {}; }
+        try { json = JSON.parse(rawText); } catch (_) { throw new Error('Respons server bukan JSON yang valid'); }
+        if (json.ok === false) throw new Error(json.error || 'Server gagal mengirim data');
         const arr = extractRecordsArray(json);
-        const count = arr ? mergeRecords(arr) : 0;
+        if (!arr) throw new Error('Format data server tidak dikenali (data/records tidak ditemukan)');
+        const count = mergeRecords(arr);
         setLog(`Tarik server berhasil (${count} data) • ${formatNow()}`, false);
         if (!silent) alert(`Berhasil menarik & menggabungkan ${count} data dari server.`);
         return count;
@@ -691,16 +708,25 @@ ${e.message}`);
 
     async function pushToServer(silent = false) {
       const cfg = saveConfigSilent();
-      const url = buildTargetUrl(cfg);
+      const url = buildTargetUrl(cfg, 'api/sync');
       try {
+        const payload = buildPayload(cfg);
+        payload.records = payload.records.map(r => ({
+          ...r,
+          status: r.status === 'SALUR' ? 'SUDAH' : 'BELUM',
+          status_penyaluran: r.status === 'SALUR' ? 'Tersalurkan' : 'Belum Tersalurkan'
+        }));
         const res = await smartHttpRequest(url, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(buildPayload(cfg))
+          headers: serverHeaders(cfg),
+          body: JSON.stringify(payload)
         });
         const rawText = await res.text();
-        if (!res.ok) throw new Error(`HTTP ${res.status}: ${rawText.slice(0, 100)}`);
-        setLog(`Kirim rekap ke server berhasil (${records.length} data) • ${formatNow()}`, false);
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${rawText.slice(0, 180)}`);
+        let result = {};
+        try { result = JSON.parse(rawText); } catch (_) {}
+        if (result.ok === false) throw new Error(result.error || 'Server menolak data');
+        setLog(`Kirim rekap berhasil (${records.length} data) • ${formatNow()}`, false);
         if (!silent) alert(`Berhasil mengirim ${records.length} rekap penyaluran ke server!`);
         return true;
       } catch (e) {
