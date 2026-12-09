@@ -1,7 +1,7 @@
 {
   "name": "rekap-penyaluran-app",
-  "version": "1.5.0",
-  "description": "APK Rekap Penyalur dengan fallback otomatis path/endpoint Worker (/, /sync, /api/sync, /records, /penyaluran)",
+  "version": "1.6.0",
+  "description": "APK Rekap Penyalur terhubung ke sibansos-sync-server.kolekmsj.workers.dev dengan workflow Gradle tahan gagal unduh",
   "main": "index.js",
   "scripts": {
     "build": "echo 'Static build ready'"

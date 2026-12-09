@@ -1,3 +1,3 @@
-# Rekap Penyalur APK v1.5.0
+# Rekap Penyalur APK v1.6.0
 
-Otomatis mencoba beberapa path umum pada Cloudflare Worker (`/` , `/sync`, `/api/sync`, `/records`, `/penyaluran`, `/rekap`, `/pendaftar`, `/data`, `/api/records`, `/api/penyaluran`) jika menemui `HTTP 404` ("Endpoint tidak ditemukan").
+Menambahkan pengaturan timeout Gradle (`60000ms`), konfigurasi memori/daemon aman (`~/.gradle/gradle.properties`), serta retry otomatis (`3x`) saat `./gradlew assembleDebug` mengalami gangguan unduhan artifact/repository di GitHub Actions.
