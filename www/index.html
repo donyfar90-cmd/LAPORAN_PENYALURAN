@@ -59,6 +59,10 @@
       <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
         <div id="progressBar" class="bg-emerald-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
       </div>
+      <div class="flex justify-between text-[11px] text-slate-300 mt-2">
+        <span>Dana Tersalurkan / Total</span>
+        <span id="statDana" class="font-bold text-emerald-400">Rp 0 / Rp 0</span>
+      </div>
     </div>
   </header>
 
@@ -131,6 +135,15 @@
     </div>
   </div>
 
+  <datalist id="listKategori">
+    <option value="BLT Tunai"></option>
+    <option value="Sembako / Pangan"></option>
+    <option value="Bantuan Pendidikan"></option>
+    <option value="Bantuan Kesehatan"></option>
+    <option value="Bantuan Lansia / Disabilitas"></option>
+    <option value="Modal Usaha Mikro"></option>
+  </datalist>
+
   <!-- Modal Tambah / Edit Data -->
   <div id="modalForm" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 shadow-xl max-h-[90vh] overflow-y-auto">
@@ -158,10 +171,43 @@
           <label class="block text-xs font-semibold text-slate-600 mb-1">Alamat / Wilayah / Kelompok</label>
           <input type="text" id="inpAlamat" placeholder="Contoh: RT 02 / RW 05 Gayungan" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500" />
         </div>
+        <details class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <summary class="text-xs font-bold text-slate-700 cursor-pointer">Data lengkap (sama seperti di Server / Induk)</summary>
+          <div class="grid grid-cols-2 gap-2.5 mt-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nominal (Rp)</label>
+              <input type="number" id="inpNominal" min="0" step="1000" placeholder="600000" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Metode Penyaluran</label>
+              <select id="inpMetode" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white focus:outline-none focus:border-emerald-500">
+                <option value="Tunai Langsung">Tunai Langsung</option>
+                <option value="Transfer Bank">Transfer Bank</option>
+                <option value="E-Wallet">E-Wallet</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">RT / RW</label>
+              <input type="text" id="inpRtrw" placeholder="002 / 005" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Kelurahan</label>
+              <input type="text" id="inpKelurahan" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Kecamatan</label>
+              <input type="text" id="inpKecamatan" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Kota / Kab.</label>
+              <input type="text" id="inpKota" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+        </details>
         <div class="grid grid-cols-2 gap-2.5">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori / Jenis</label>
-            <input type="text" id="inpKategori" placeholder="Umum / Prioritas" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500" />
+            <input type="text" id="inpKategori" list="listKategori" placeholder="Umum / Prioritas" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Status Penyaluran</label>
@@ -195,25 +241,25 @@
         <h3 class="text-xs font-bold text-indigo-950 uppercase">1. Endpoint Server Utama</h3>
         <div>
           <label class="block text-[11px] font-semibold text-indigo-900 mb-1">URL Worker / Server</label>
-          <input type="url" id="serverUrl" class="w-full text-xs border border-indigo-300 rounded-lg px-2.5 py-2 bg-white font-mono" />
+          <input type="url" id="serverUrl" onchange="saveConfigSilent()" class="w-full text-xs border border-indigo-300 rounded-lg px-2.5 py-2 bg-white font-mono" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-indigo-900 mb-1">API Key Server (harus sama dengan Induk & Petugas)</label>
+          <input type="text" id="apiKey" onchange="saveConfigSilent()" placeholder="SIBANSOS2026" class="w-full text-xs border border-indigo-300 rounded-lg px-2.5 py-2 bg-white font-mono" />
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
-            <label class="block text-[11px] font-semibold text-indigo-900 mb-1">API Key Server</label>
-            <input type="password" id="serverApiKey" placeholder="SIBANSOS2026" class="w-full text-xs border border-indigo-300 rounded-lg px-2.5 py-2 bg-white font-mono" />
-          </div>
-          <div>
             <label class="block text-[11px] font-semibold text-indigo-900 mb-1">Kode Wilayah / Room</label>
-            <input type="text" id="kodeWilayah" placeholder="contoh: gayungan_2026" class="w-full text-xs border border-indigo-300 rounded-lg px-2.5 py-2 bg-white" />
+            <input type="text" id="kodeWilayah" onchange="saveConfigSilent()" placeholder="contoh: gayungan_2026" class="w-full text-xs border border-indigo-300 rounded-lg px-2.5 py-2 bg-white" />
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-indigo-900 mb-1">Path / Route (opsional)</label>
-            <input type="text" id="serverPath" placeholder="kosongkan jika root /" class="w-full text-xs border border-indigo-300 rounded-lg px-2.5 py-2 bg-white" />
+            <label class="block text-[11px] font-semibold text-indigo-900 mb-1">Awalan Path (opsional)</label>
+            <input type="text" id="serverPath" onchange="saveConfigSilent()" placeholder="kosongkan (normal)" class="w-full text-xs border border-indigo-300 rounded-lg px-2.5 py-2 bg-white" />
           </div>
         </div>
         <label class="flex items-center justify-between text-xs font-semibold text-indigo-950 pt-1 cursor-pointer">
-          <span>Auto-Sync saat buka app & ubah status</span>
-          <input type="checkbox" id="chkAutoSync" class="w-4 h-4 accent-indigo-600" />
+          <span>Auto-Sync (tiap 20 detik, saat buka app & ubah data)</span>
+          <input type="checkbox" id="chkAutoSync" onchange="saveConfigSilent()" class="w-4 h-4 accent-indigo-600" />
         </label>
         <div class="flex gap-2 pt-1">
           <button onclick="testKoneksiServer()" class="bg-amber-100 border border-amber-400 text-amber-950 text-xs font-semibold py-2 px-2.5 rounded-lg">🔍 Tes</button>
@@ -221,6 +267,7 @@
           <button onclick="pushToServer(false)" class="flex-1 bg-indigo-600 text-white text-xs font-semibold py-2 rounded-lg">⬆️ Kirim Rekap</button>
         </div>
         <button onclick="syncServer(false)" class="w-full bg-slate-900 text-white text-xs font-bold py-2.5 rounded-lg">🔄 Sync Penuh (Tarik & Kirim)</button>
+        <p id="pendingText" class="text-[11px] text-indigo-900/80"></p>
         <p id="syncLogText" class="text-[11px] text-indigo-900/90 break-words"></p>
       </div>
 
@@ -236,7 +283,7 @@
             Template
           </button>
           <button onclick="resetAllData()" class="bg-rose-50 border border-rose-200 text-rose-600 text-xs font-semibold py-2 px-3 rounded-lg">
-            Reset
+            Reset Lokal
           </button>
         </div>
       </div>
@@ -245,28 +292,61 @@
 
   <script>
     const DEFAULT_SERVER_URL = 'https://sibansos-sync-server.kolekmsj.workers.dev';
-    const DEFAULT_API_KEY = 'SIBANSOS2026';
     const STORAGE_KEY = 'rekap_penyaluran_data_v4';
-    const CFG_KEY = 'rekap_penyaluran_cfg_v4';
+    const CFG_KEY = 'rekap_penyaluran_cfg_v5';
     let records = [];
     let currentFilter = 'ALL';
+    const CFG_KEY_OLD = 'rekap_penyaluran_cfg_v4';
+    const META_KEY = 'rekap_penyaluran_meta_v5';
+    const DEFAULT_API_KEY = 'SIBANSOS2026';
+    let isSyncing = false;
+    let syncAgain = false;
+    let syncMeta = { since: 0, offset: 0, pendingDeletes: [], syncCount: 0 };
+    try { syncMeta = Object.assign(syncMeta, JSON.parse(localStorage.getItem(META_KEY) || '{}')); } catch (e) {}
+    if (!Array.isArray(syncMeta.pendingDeletes)) syncMeta.pendingDeletes = [];
 
     function init() {
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) records = JSON.parse(saved);
+        if (!Array.isArray(records)) records = [];
       } catch (e) { records = []; }
+      // Migrasi data lama: pastikan setiap data punya ID/NIK agar bisa disinkronkan
+      let migrated = false;
+      records.forEach(r => { if (!r.regId) { r.regId = genRegId(); r._dirty = true; migrated = true; } });
+      if (migrated) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); } catch (e) {} }
       loadConfig();
       renderAll();
 
       const cfg = getConfig();
-      if (cfg.autoSync) {
-        syncServer(true);
-      }
+      if (cfg.autoSync) syncServer(true);
+
+      setInterval(() => {
+        const c = getConfig();
+        if (c.autoSync && !document.hidden) syncServer(true);
+      }, 20000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && getConfig().autoSync) syncServer(true); });
+      window.addEventListener('online', () => { if (getConfig().autoSync) syncServer(true); });
     }
 
+    let _regSeq = 0;
+    function genRegId() { _regSeq++; return 'REG-' + Date.now().toString(36).toUpperCase() + _regSeq; }
+
+    // Jam server dipakai sebagai acuan supaya HP dengan jam salah tidak menimpa / tertimpa secara keliru
+    function nowTs() { return Date.now() + (Number(syncMeta.offset) || 0); }
+    function saveMeta() { try { localStorage.setItem(META_KEY, JSON.stringify(syncMeta)); } catch (e) {} }
+    function touch(r) { r.updatedAt = nowTs(); r._dirty = true; return r; }
+    function queueDelete(nik) {
+      if (!nik) return;
+      syncMeta.pendingDeletes = (syncMeta.pendingDeletes || []).filter(d => d.nik !== nik);
+      syncMeta.pendingDeletes.push({ nik, at: nowTs() });
+      saveMeta();
+    }
+    function formatRupiah(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+
     function saveLocal() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); } catch (e) { alert('Penyimpanan HP penuh / gagal: ' + e.message); }
+      saveMeta();
       renderAll();
     }
 
@@ -278,24 +358,25 @@
 
     function getConfig() {
       try {
-        const parsed = JSON.parse(localStorage.getItem(CFG_KEY) || '{}');
+        const rawNew = localStorage.getItem(CFG_KEY);
+        const parsed = JSON.parse(rawNew || localStorage.getItem(CFG_KEY_OLD) || '{}') || {};
         return {
           serverUrl: parsed.serverUrl || DEFAULT_SERVER_URL,
           apiKey: parsed.apiKey || DEFAULT_API_KEY,
           kodeWilayah: parsed.kodeWilayah || '',
           serverPath: parsed.serverPath || '',
-          autoSync: parsed.autoSync !== undefined ? !!parsed.autoSync : false,
+          autoSync: rawNew !== null && parsed.autoSync !== undefined ? !!parsed.autoSync : true,
           lastSyncLog: parsed.lastSyncLog || ''
         };
       } catch (e) {
-        return { serverUrl: DEFAULT_SERVER_URL, apiKey: DEFAULT_API_KEY, kodeWilayah: '', serverPath: '', autoSync: false, lastSyncLog: '' };
+        return { serverUrl: DEFAULT_SERVER_URL, apiKey: DEFAULT_API_KEY, kodeWilayah: '', serverPath: '', autoSync: true, lastSyncLog: '' };
       }
     }
 
     function loadConfig() {
       const cfg = getConfig();
       document.getElementById('serverUrl').value = cfg.serverUrl;
-      document.getElementById('serverApiKey').value = cfg.apiKey || DEFAULT_API_KEY;
+      document.getElementById('apiKey').value = cfg.apiKey;
       document.getElementById('kodeWilayah').value = cfg.kodeWilayah;
       document.getElementById('serverPath').value = cfg.serverPath;
       document.getElementById('chkAutoSync').checked = cfg.autoSync;
@@ -304,15 +385,24 @@
 
     function saveConfigSilent() {
       const prev = getConfig();
+      let url = (document.getElementById('serverUrl').value || DEFAULT_SERVER_URL).trim().replace(/\/+$/, '');
+      if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
       const cfg = {
         ...prev,
-        serverUrl: (document.getElementById('serverUrl').value || DEFAULT_SERVER_URL).trim().replace(/\/+$/, ''),
-        apiKey: (document.getElementById('serverApiKey').value || DEFAULT_API_KEY).trim(),
+        serverUrl: url,
+        apiKey: (document.getElementById('apiKey').value || DEFAULT_API_KEY).trim(),
         kodeWilayah: document.getElementById('kodeWilayah').value.trim(),
-        serverPath: document.getElementById('serverPath').value.trim().replace(/^\/+/, ''),
+        serverPath: document.getElementById('serverPath').value.trim().replace(/^\/+|\/+$/g, ''),
         autoSync: document.getElementById('chkAutoSync').checked
       };
+      if (url !== prev.serverUrl) {
+        // Server berbeda: tarik penuh dan kirim ulang semua data lokal
+        syncMeta.since = 0; syncMeta.syncCount = 0;
+        records.forEach(r => { r._dirty = true; });
+        saveMeta();
+      }
       localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+      document.getElementById('serverUrl').value = url;
       updateHeaderMeta();
       return cfg;
     }
@@ -328,19 +418,16 @@
       document.getElementById('lblKodeWilayah').textContent = 'Wilayah: ' + (cfg.kodeWilayah || 'semua');
     }
 
-    function buildTargetUrl(cfg, endpoint = '') {
-      let base = (cfg.serverUrl || DEFAULT_SERVER_URL).trim().replace(/\/+$/, '');
-      const prefix = (cfg.serverPath || '').trim().replace(/^\/+|\/+$/g, '');
-      if (prefix) base += '/' + prefix;
-      if (endpoint) base += '/' + endpoint.replace(/^\/+/, '');
+    function buildTargetUrl(cfg) {
+      let base = (cfg.serverUrl || DEFAULT_SERVER_URL).replace(/\/+$/, '');
+      if (cfg.serverPath) {
+        base += '/' + cfg.serverPath.replace(/^\/+/, '');
+      }
+      if (cfg.kodeWilayah) {
+        const sep = base.includes('?') ? '&' : '?';
+        base += `${sep}kode=${encodeURIComponent(cfg.kodeWilayah)}&wilayah=${encodeURIComponent(cfg.kodeWilayah)}`;
+      }
       return base;
-    }
-
-    function serverHeaders(cfg) {
-      return {
-        'Content-Type': 'application/json',
-        'X-API-Key': cfg.apiKey || DEFAULT_API_KEY
-      };
     }
 
     // Lapisan HTTP tangguh: mencoba CapacitorHttp native (jika di APK) lalu fallback fetch + XHR dengan diagnosa detail
@@ -358,8 +445,8 @@
             method: method,
             headers: headers,
             data: body ? (typeof body === 'string' ? JSON.parse(body) : body) : undefined,
-            connectTimeout: 12000,
-            readTimeout: 12000
+            connectTimeout: 25000,
+            readTimeout: 25000
           });
           const status = capRes.status || 200;
           const rawData = capRes.data;
@@ -377,7 +464,7 @@
 
       // 2. Coba fetch standar dengan AbortController timeout 12 detik
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 12000);
+      const timer = setTimeout(() => controller.abort(), 25000);
       try {
         const res = await fetch(url, {
           method: method,
@@ -394,7 +481,7 @@
         return await new Promise((resolve, reject) => {
           const xhr = new XMLHttpRequest();
           xhr.open(method, url, true);
-          xhr.timeout = 12000;
+          xhr.timeout = 25000;
           for (const [k, v] of Object.entries(headers)) {
             try { xhr.setRequestHeader(k, v); } catch (_) {}
           }
@@ -411,7 +498,7 @@
             reject(new Error(`Koneksi diblokir/gagal ke ${url} (cek internet HP, DNS/private DNS, atau CORS/worker aktif)`));
           };
           xhr.ontimeout = () => {
-            reject(new Error(`Timeout (12s) saat menghubungi ${url}`));
+            reject(new Error(`Timeout (25s) saat menghubungi ${url}`));
           };
           xhr.send(method !== 'GET' ? body : null);
         });
@@ -433,6 +520,17 @@
       document.getElementById('badgeAll').textContent = total;
       document.getElementById('badgeSalur').textContent = salur;
       document.getElementById('badgeBelum').textContent = belum;
+
+      const nominalOf = r => Number((r.ext && r.ext.nominal) || 0);
+      const totalDana = records.reduce((a, r) => a + nominalOf(r), 0);
+      const danaSalur = records.filter(r => r.status === 'SALUR').reduce((a, r) => a + nominalOf(r), 0);
+      document.getElementById('statDana').textContent = formatRupiah(danaSalur) + ' / ' + formatRupiah(totalDana);
+      const pend = pendingCount();
+      document.getElementById('pendingText').textContent = pend > 0 ? ('Menunggu dikirim ke server: ' + pend + ' perubahan') : 'Semua perubahan sudah terkirim ke server.';
+    }
+
+    function pendingCount() {
+      return records.filter(r => r._dirty).length + (syncMeta.pendingDeletes || []).length;
     }
 
     function setFilter(filter) {
@@ -483,7 +581,8 @@
                   ${item.sumber ? `<span class="text-[10px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">${escapeHtml(item.sumber)}</span>` : ''}
                 </div>
                 <h3 class="font-bold text-slate-900 text-sm mt-1 truncate">${escapeHtml(item.nama)}</h3>
-                <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.alamat || 'Alamat tidak diisi')} ${item.hp ? '• ' + escapeHtml(item.hp) : ''}</p>
+                <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.alamat || 'Alamat tidak diisi')}${item.ext && item.ext.rtrw ? ' RT/RW ' + escapeHtml(item.ext.rtrw) : ''}${item.ext && item.ext.kelurahan ? ', ' + escapeHtml(item.ext.kelurahan) : ''}${item.ext && item.ext.kecamatan ? ', ' + escapeHtml(item.ext.kecamatan) : ''} ${item.hp ? '• ' + escapeHtml(item.hp) : ''}</p>
+                ${item.ext && (item.ext.nominal || item.ext.metode) ? `<p class="text-[11px] text-slate-600 mt-0.5"><b class="text-emerald-700">${formatRupiah(item.ext.nominal)}</b>${item.ext.metode ? ' • ' + escapeHtml(item.ext.metode) : ''}${item.ext.namaBank ? ' (' + escapeHtml(item.ext.namaBank) + ' ' + escapeHtml(item.ext.noRekening || '') + ')' : ''}</p>` : ''}
                 ${isSalur && item.waktuSalur ? `<p class="text-[11px] text-emerald-700 mt-1 font-medium">✓ Disalurkan: ${escapeHtml(item.waktuSalur)}</p>` : ''}
                 ${item.catatan ? `<p class="text-[11px] text-slate-500 italic mt-0.5">Ket: ${escapeHtml(item.catatan)}</p>` : ''}
               </div>
@@ -518,10 +617,11 @@
         item.status = 'SALUR';
         item.waktuSalur = formatNow();
       }
+      touch(item);
       saveLocal();
       const cfg = getConfig();
       if (cfg.autoSync) {
-        pushToServer(true).catch(() => {});
+        syncServer(true).catch(() => {});
       }
     }
 
@@ -540,8 +640,14 @@
       return null;
     }
 
-    function normalizeIncomingRecord(item) {
-      if (!item || typeof item !== 'object') return null;
+    function normalizeIncomingRecord(rawItem) {
+      if (!rawItem || typeof rawItem !== 'object') return null;
+      // Kunci kolom dinormalkan (huruf kecil, simbol -> _) agar header Excel "Nama", "No_HP", "Kategori_Bantuan" dikenali
+      const item = Object.assign({}, rawItem);
+      for (const k of Object.keys(rawItem)) {
+        const nk = String(k).trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+        if (nk && item[nk] === undefined) item[nk] = rawItem[k];
+      }
       const nama = item.nama || item.nama_lengkap || item.nama_penerima || item.name || item.fullName || '';
       if (!nama) return null;
 
@@ -571,43 +677,70 @@
         nama: String(nama).trim(),
         hp: String(item.hp || item.no_hp || item.no_wa || item.telepon || item.phone || '').trim(),
         alamat: String(item.alamat || item.wilayah || item.desa || item.kelurahan || item.rt_rw || item.address || '').trim(),
-        kategori: String(item.kategori || item.jenis_bansos || item.program || item.kelompok || '').trim(),
+        kategori: String(item.kategori || item.kategori_bantuan || item.jenis_bansos || item.program || item.kelompok || '').trim(),
         status: isSalur ? 'SALUR' : 'BELUM',
         waktuSalur: item.waktuSalur || item.waktu_salur || item.tanggal_salur || item.updated_at || (isSalur ? formatNow() : ''),
         catatan: String(item.catatan || item.petugas || item.nama_petugas || item.keterangan || '').trim(),
-        sumber: item.sumber || 'Server'
+        sumber: item.sumber || 'Server',
+        ext: (function () {
+          const e = {};
+          const nom = parseInt(String(item.nominal || item.jumlah_dana || '').replace(/[^0-9]/g, ''), 10);
+          if (!isNaN(nom)) e.nominal = nom;
+          const pick = (k, ...alts) => { for (const a of [k, ...alts]) { if (item[a] !== undefined && String(item[a]).trim() !== '') return String(item[a]).trim(); } return undefined; };
+          const m = { rtrw: pick('rtrw', 'rt_rw'), kelurahan: pick('kelurahan', 'desa'), kecamatan: pick('kecamatan'), kota: pick('kota', 'kabupaten'),
+                      metode: pick('metode', 'metode_penyaluran'), namaBank: pick('namaBank', 'nama_bank'), noRekening: pick('noRekening', 'no_rekening') };
+          for (const k of Object.keys(m)) if (m[k] !== undefined) e[k] = m[k];
+          return e;
+        })()
       };
     }
 
-    function mergeRecords(incomingRawList) {
+    function mergeRecords(incomingRawList, defaultSumber) {
       const normalized = incomingRawList.map(normalizeIncomingRecord).filter(Boolean);
       const map = new Map();
+      const byName = new Map();
 
       for (const existing of records) {
         const key = String(existing.regId || existing.nama || existing.uid).trim().toLowerCase();
         if (key) map.set(key, existing);
+        if (existing.nama) byName.set(String(existing.nama).trim().toLowerCase(), key);
       }
 
       for (const inc of normalized) {
-        const key = String(inc.regId || inc.nama || inc.uid).trim().toLowerCase();
+        if (defaultSumber && (!inc.sumber || inc.sumber === 'Server')) inc.sumber = defaultSumber;
+        let key = String(inc.regId || inc.nama || inc.uid).trim().toLowerCase();
+        if (!inc.regId) {
+          const k2 = byName.get(String(inc.nama).trim().toLowerCase());
+          if (k2) key = k2;
+        }
         if (!key) continue;
         const prev = map.get(key);
         if (!prev) {
+          if (!inc.regId) inc.regId = genRegId();
+          touch(inc);
           map.set(key, inc);
+          byName.set(String(inc.nama).trim().toLowerCase(), key);
         } else {
           const isSalur = prev.status === 'SALUR' || inc.status === 'SALUR';
-          map.set(key, {
+          const merged = {
             ...prev,
             ...inc,
             uid: prev.uid || inc.uid,
+            regId: inc.regId || prev.regId,
             hp: inc.hp || prev.hp,
             alamat: inc.alamat || prev.alamat,
             kategori: inc.kategori || prev.kategori,
             catatan: inc.catatan || prev.catatan,
             status: isSalur ? 'SALUR' : 'BELUM',
             waktuSalur: isSalur ? (inc.waktuSalur || prev.waktuSalur || formatNow()) : '',
-            sumber: inc.sumber || prev.sumber
-          });
+            sumber: inc.sumber || prev.sumber,
+            ext: Object.assign({}, prev.ext || {}, inc.ext || {}),
+            updatedAt: prev.updatedAt,
+            _dirty: prev._dirty
+          };
+          const sig = o => JSON.stringify([o.regId, o.nama, o.hp, o.alamat, o.kategori, o.catatan, o.status, o.ext]);
+          if (sig(merged) !== sig(prev)) touch(merged);
+          map.set(key, merged);
         }
       }
 
@@ -662,40 +795,170 @@
       }
     }
 
+    function apiUrl(cfg, path) {
+      let base = (cfg.serverUrl || DEFAULT_SERVER_URL).replace(/\/+$/, '');
+      if (cfg.serverPath) base += '/' + cfg.serverPath.replace(/^\/+|\/+$/g, '');
+      return base + path;
+    }
+    function apiHeaders(cfg) {
+      return { 'Content-Type': 'application/json', 'X-API-Key': cfg.apiKey || DEFAULT_API_KEY };
+    }
+
+    // Rekap -> format server
+    function toServer(r) {
+      const ext = r.ext || {};
+      const salur = r.status === 'SALUR';
+      const out = Object.assign({}, ext, {
+        id: ext.id || ('SB-RK-' + String(r.regId).replace(/[^A-Za-z0-9]/g, '')),
+        nik: String(r.regId).trim(),
+        nama: r.nama,
+        noHp: r.hp || '',
+        alamat: r.alamat || '',
+        kategori: r.kategori || ext.kategori || '',
+        status: salur ? 'SUDAH' : 'BELUM',
+        waktuSalur: salur ? (r.waktuSalur || formatNow()) : '',
+        catatan: r.catatan || '',
+        updatedAt: Number(r.updatedAt) || nowTs(),
+        syncedFrom: 'rekap'
+      });
+      if (out.nominal === undefined) out.nominal = 0;
+      if (!out.metode) out.metode = 'Tunai Langsung';
+      if (!out.createdAt) out.createdAt = formatNow();
+      return out;
+    }
+
+    // Server -> format Rekap (semua kolom server dipertahankan di `ext` agar tidak hilang saat dikirim balik)
+    function fromServer(srv, prevUid) {
+      const regId = String(srv.nik || '').trim();
+      const ext = {};
+      const mapped = ['nik', 'nama', 'noHp', 'alamat', 'kategori', 'status', 'waktuSalur', 'catatan', 'updatedAt', 'syncedFrom', 'srvAt', 'foto', 'ttd', 'hp'];
+      for (const k of Object.keys(srv)) if (!mapped.includes(k) && !k.startsWith('_')) ext[k] = srv[k];
+      const sf = String(srv.syncedFrom || '').toLowerCase();
+      const label = sf === 'induk' ? 'Induk' : sf === 'petugas' ? 'Petugas' : sf === 'rekap' ? 'Rekap' : (srv.syncedFrom || 'Server');
+      return {
+        uid: prevUid || ('u_' + regId.toLowerCase().replace(/[^a-z0-9]/g, '_')),
+        regId,
+        nama: String(srv.nama || '').trim(),
+        hp: String(srv.noHp || srv.hp || '').trim(),
+        alamat: String(srv.alamat || '').trim(),
+        kategori: String(srv.kategori || '').trim(),
+        status: srv.status === 'SUDAH' ? 'SALUR' : 'BELUM',
+        waktuSalur: srv.status === 'SUDAH' ? (srv.waktuSalur || '') : '',
+        catatan: String(srv.catatan || '').trim(),
+        sumber: label,
+        updatedAt: Number(srv.updatedAt) || 0,
+        ext
+      };
+    }
+
+    // Gabungkan data server ke lokal. Perubahan lokal yang belum terkirim dan lebih baru tidak ditimpa.
+    function applyServerData(json, full) {
+      const serverList = Array.isArray(json.data) ? json.data : [];
+      const tombs = Array.isArray(json.deleted) ? json.deleted : [];
+      const tombMap = new Map(tombs.map(d => [String(d.nik), Number(d.at) || 0]));
+      const arr = records.slice();
+      const idx = new Map(arr.map((r, i) => [String(r.regId), i]));
+      const additions = [];
+      let changed = false;
+
+      for (const s of serverList) {
+        const nik = String(s.nik || '').trim();
+        if (!nik) continue;
+        const sT = Number(s.updatedAt || 0);
+        if (tombMap.has(nik) && sT <= tombMap.get(nik)) continue;
+        if (idx.has(nik)) {
+          const i = idx.get(nik);
+          const l = arr[i];
+          if (l._dirty && Number(l.updatedAt || 0) > sT) continue;
+          const nr = fromServer(s, l.uid);
+          if (Number(l.updatedAt || 0) !== sT || l._dirty || l.status !== nr.status) changed = true;
+          arr[i] = nr;
+        } else {
+          additions.push(fromServer(s));
+          changed = true;
+        }
+      }
+
+      let result = additions.concat(arr);
+      const before = result.length;
+      result = result.filter(r => !tombMap.has(String(r.regId)) || Number(r.updatedAt || 0) > tombMap.get(String(r.regId)));
+      if (result.length !== before) changed = true;
+
+      if (full) {
+        const serverNiks = new Set(serverList.map(s => String(s.nik).trim()));
+        result.forEach(r => { if (!serverNiks.has(String(r.regId)) && !r._dirty) r._dirty = true; });
+      }
+      records = result;
+      return changed;
+    }
+
+    async function runSync(cfg, silent, forceFull) {
+      const isFull = forceFull || !silent || !syncMeta.since || (syncMeta.syncCount % 15 === 0);
+      const dirty = records.filter(r => r._dirty && r.regId);
+      const sentDeletes = (syncMeta.pendingDeletes || []).slice();
+      const res = await smartHttpRequest(apiUrl(cfg, '/api/sync'), {
+        method: 'POST',
+        headers: apiHeaders(cfg),
+        body: JSON.stringify({
+          source: 'rekap',
+          lite: true,
+          since: isFull ? 0 : syncMeta.since,
+          records: dirty.map(toServer),
+          deleted: sentDeletes
+        })
+      });
+      const rawText = await res.text();
+      let json = {};
+      try { json = JSON.parse(rawText); } catch (_) { throw new Error('Respon server bukan JSON (HTTP ' + res.status + '). Cek URL Worker.'); }
+      if (res.status === 401) throw new Error('API Key salah / berbeda dengan server');
+      if (!res.ok || !json.ok) throw new Error(json.error || ('HTTP ' + res.status));
+
+      if (typeof json.serverTime === 'number') syncMeta.offset = json.serverTime - Date.now();
+      const changed = applyServerData(json, json.full !== false);
+      syncMeta.pendingDeletes = (syncMeta.pendingDeletes || []).filter(d => !sentDeletes.some(x => x.nik === d.nik && x.at === d.at));
+      syncMeta.since = Math.max(0, (json.serverTime || Date.now()) - 60000);
+      syncMeta.syncCount = (syncMeta.syncCount || 0) + 1;
+      saveMeta();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); } catch (e) {}
+      if (changed || dirty.length || !silent) renderAll();
+      return { sent: dirty.length, changed, deleted: sentDeletes.length };
+    }
+
+    function setSyncBtn(txt) { const b = document.getElementById('btnSyncAll'); if (b) b.textContent = txt; }
+
     async function testKoneksiServer() {
       const cfg = saveConfigSilent();
-      const url = buildTargetUrl(cfg);
+      const url = apiUrl(cfg, '/api/ping');
       setLog(`Menguji koneksi ke ${url}...`);
       try {
-        const res = await smartHttpRequest(url, { method: 'GET' });
+        const res = await smartHttpRequest(url, { method: 'GET', headers: apiHeaders(cfg) });
         const txt = await res.text();
-        if (!res.ok) throw new Error(`HTTP ${res.status}: ${txt.slice(0, 160)}`);
-        let info = {};
-        try { info = JSON.parse(txt); } catch (_) {}
-        if (info && info.ok === false) throw new Error(info.error || 'Server menolak koneksi');
-        setLog(`Tes OK (HTTP ${res.status}) • ${info.service || 'SiBansos Server'}`, false);
-        alert(`Koneksi Server Si Bansos berhasil! HTTP ${res.status}
-URL: ${url}`);
+        if (res.status === 401) throw new Error('API Key salah / berbeda dengan server');
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${txt.slice(0, 100)}`);
+        let j = {}; try { j = JSON.parse(txt); } catch (_) {}
+        if (j.kvBound === false) throw new Error("Server aktif tetapi KV 'SIBANSOS_KV' belum dipasang di Bindings Worker");
+        setLog(`Tes OK (HTTP ${res.status}) • server & API Key cocok`, false);
+        alert(`Koneksi Berhasil!\nServer aktif, API Key cocok.\n${cfg.serverUrl}`);
       } catch (e) {
         setLog(`Tes gagal: ${e.message}`, true);
-        alert(`Tes koneksi gagal:
-${e.message}`);
+        alert(`Tes koneksi gagal:\n${e.message}`);
       }
     }
 
+    // Tarik saja (tanpa mengirim)
     async function pullFromServer(silent = false) {
       const cfg = saveConfigSilent();
-      const url = buildTargetUrl(cfg, 'api/recipients');
       try {
-        const res = await smartHttpRequest(url, { method: 'GET', headers: serverHeaders(cfg) });
+        const res = await smartHttpRequest(apiUrl(cfg, '/api/recipients?lite=1'), { method: 'GET', headers: apiHeaders(cfg) });
         const rawText = await res.text();
-        if (!res.ok) throw new Error(`HTTP ${res.status}: ${rawText.slice(0, 180)}`);
+        if (res.status === 401) throw new Error('API Key salah / berbeda dengan server');
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${rawText.slice(0, 100)}`);
         let json = {};
-        try { json = JSON.parse(rawText); } catch (_) { throw new Error('Respons server bukan JSON yang valid'); }
-        if (json.ok === false) throw new Error(json.error || 'Server gagal mengirim data');
-        const arr = extractRecordsArray(json);
-        if (!arr) throw new Error('Format data server tidak dikenali (data/records tidak ditemukan)');
-        const count = mergeRecords(arr);
+        try { json = JSON.parse(rawText); } catch (_) { throw new Error('Respon server bukan JSON. Cek URL Worker.'); }
+        if (typeof json.serverTime === 'number') syncMeta.offset = json.serverTime - Date.now();
+        applyServerData(json, true);
+        saveLocal();
+        const count = Array.isArray(json.data) ? json.data.length : 0;
         setLog(`Tarik server berhasil (${count} data) • ${formatNow()}`, false);
         if (!silent) alert(`Berhasil menarik & menggabungkan ${count} data dari server.`);
         return count;
@@ -706,52 +969,47 @@ ${e.message}`);
       }
     }
 
+    // Kirim perubahan Rekap (semua data dikirim ulang bila ditekan manual; server memilih versi terbaru)
     async function pushToServer(silent = false) {
-      const cfg = saveConfigSilent();
-      const url = buildTargetUrl(cfg, 'api/sync');
+      const cfg = silent ? getConfig() : saveConfigSilent();
+      if (isSyncing) { syncAgain = true; return true; }
+      isSyncing = true;
       try {
-        const payload = buildPayload(cfg);
-        payload.records = payload.records.map(r => ({
-          ...r,
-          status: r.status === 'SALUR' ? 'SUDAH' : 'BELUM',
-          status_penyaluran: r.status === 'SALUR' ? 'Tersalurkan' : 'Belum Tersalurkan'
-        }));
-        const res = await smartHttpRequest(url, {
-          method: 'POST',
-          headers: serverHeaders(cfg),
-          body: JSON.stringify(payload)
-        });
-        const rawText = await res.text();
-        if (!res.ok) throw new Error(`HTTP ${res.status}: ${rawText.slice(0, 180)}`);
-        let result = {};
-        try { result = JSON.parse(rawText); } catch (_) {}
-        if (result.ok === false) throw new Error(result.error || 'Server menolak data');
-        setLog(`Kirim rekap berhasil (${records.length} data) • ${formatNow()}`, false);
-        if (!silent) alert(`Berhasil mengirim ${records.length} rekap penyaluran ke server!`);
+        if (!silent) records.forEach(r => { r._dirty = true; });
+        const r = await runSync(cfg, silent, !silent);
+        setLog(`Kirim rekap berhasil (${r.sent} data dikirim) • ${formatNow()}`, false);
+        if (!silent) alert(`Berhasil mengirim ${r.sent} rekap penyaluran ke server!`);
         return true;
       } catch (e) {
         setLog(`Gagal kirim: ${e.message}`, true);
         if (!silent) alert('Gagal kirim ke server: ' + e.message);
         throw e;
+      } finally {
+        isSyncing = false;
+        if (syncAgain) { syncAgain = false; setTimeout(() => syncServer(true).catch(() => {}), 400); }
       }
     }
 
+    // Sync penuh: kirim perubahan + tarik data terbaru (termasuk revisi dari Admin)
     async function syncServer(silent = false) {
-      const btn = document.getElementById('btnSyncAll');
-      btn.textContent = '⏳ Sync...';
+      if (isSyncing) { syncAgain = true; return; }
+      isSyncing = true;
+      setSyncBtn('⏳ Sync...');
       try {
-        await pullFromServer(true);
-        await pushToServer(true);
-        setLog(`Sync penuh sukses (${records.length} data) • ${formatNow()}`, false);
+        const cfg = silent ? getConfig() : saveConfigSilent();
+        const r = await runSync(cfg, silent, !silent);
+        setLog(`Sync sukses (${records.length} data, ${r.sent} terkirim) • ${formatNow()}`, false);
         if (!silent) {
-          alert(`Sinkronisasi Berhasil!
-Total Terdaftar: ${records.length}
-Sudah Tersalurkan: ${records.filter(r => r.status === 'SALUR').length}`);
+          alert(`Sinkronisasi Berhasil!\nTotal Terdaftar: ${records.length}\nSudah Tersalurkan: ${records.filter(x => x.status === 'SALUR').length}`);
         }
       } catch (e) {
-        if (!silent) alert('Sync gagal: ' + e.message);
+        const msg = e.message || String(e);
+        setLog(`Gagal sync: ${msg}`, true);
+        if (!silent) alert('Sync gagal: ' + msg);
       } finally {
-        btn.textContent = '🔄 Sync Server';
+        isSyncing = false;
+        setSyncBtn('🔄 Sync Server');
+        if (syncAgain) { syncAgain = false; setTimeout(() => syncServer(true), 400); }
       }
     }
 
@@ -759,13 +1017,14 @@ Sudah Tersalurkan: ${records.filter(r => r.status === 'SALUR').length}`);
       document.getElementById('modalFormTitle').textContent = 'Tambah Pendaftar Baru';
       document.getElementById('editId').value = '';
       document.getElementById('formPendaftar').reset();
-      document.getElementById('inpId').value = 'REG-' + String(records.length + 1).padStart(3, '0');
+      document.getElementById('inpId').value = genRegId();
       document.getElementById('modalForm').classList.remove('hidden');
     }
 
     function openModalEdit(uid) {
       const item = records.find(r => r.uid === uid);
       if (!item) return;
+      const ext = item.ext || {};
       document.getElementById('modalFormTitle').textContent = 'Edit Data Pendaftar';
       document.getElementById('editId').value = item.uid;
       document.getElementById('inpNama').value = item.nama || '';
@@ -775,6 +1034,12 @@ Sudah Tersalurkan: ${records.filter(r => r.status === 'SALUR').length}`);
       document.getElementById('inpKategori').value = item.kategori || '';
       document.getElementById('inpStatus').value = item.status || 'BELUM';
       document.getElementById('inpCatatan').value = item.catatan || '';
+      document.getElementById('inpNominal').value = ext.nominal !== undefined ? ext.nominal : '';
+      document.getElementById('inpMetode').value = ext.metode || 'Tunai Langsung';
+      document.getElementById('inpRtrw').value = ext.rtrw || '';
+      document.getElementById('inpKelurahan').value = ext.kelurahan || '';
+      document.getElementById('inpKecamatan').value = ext.kecamatan || '';
+      document.getElementById('inpKota').value = ext.kota || '';
       document.getElementById('modalForm').classList.remove('hidden');
     }
 
@@ -782,45 +1047,65 @@ Sudah Tersalurkan: ${records.filter(r => r.status === 'SALUR').length}`);
       e.preventDefault();
       const editId = document.getElementById('editId').value;
       const status = document.getElementById('inpStatus').value;
+      const regId = (document.getElementById('inpId').value.trim() || genRegId());
+      const dup = records.find(r => String(r.regId) === regId && r.uid !== editId);
+      if (dup) { alert(`NIK / No. Daftar ${regId} sudah dipakai oleh ${dup.nama}.`); return; }
+
       const payload = {
         nama: document.getElementById('inpNama').value.trim(),
-        regId: document.getElementById('inpId').value.trim(),
+        regId: regId,
         hp: document.getElementById('inpHp').value.trim(),
         alamat: document.getElementById('inpAlamat').value.trim(),
         kategori: document.getElementById('inpKategori').value.trim(),
         status: status,
         catatan: document.getElementById('inpCatatan').value.trim()
       };
+      const nominalVal = document.getElementById('inpNominal').value;
+      const extPatch = {
+        metode: document.getElementById('inpMetode').value,
+        rtrw: document.getElementById('inpRtrw').value.trim(),
+        kelurahan: document.getElementById('inpKelurahan').value.trim(),
+        kecamatan: document.getElementById('inpKecamatan').value.trim(),
+        kota: document.getElementById('inpKota').value.trim()
+      };
+      if (nominalVal !== '') extPatch.nominal = parseInt(nominalVal, 10) || 0;
 
       if (editId) {
         const idx = records.findIndex(r => r.uid === editId);
         if (idx !== -1) {
           const wasSalur = records[idx].status === 'SALUR';
-          records[idx] = {
+          // NIK diubah: data lama dengan NIK sebelumnya dihapus di server agar tidak dobel
+          if (String(records[idx].regId) !== regId) queueDelete(String(records[idx].regId));
+          records[idx] = touch({
             ...records[idx],
             ...payload,
+            ext: Object.assign({}, records[idx].ext || {}, extPatch),
             waktuSalur: status === 'SALUR' ? (wasSalur ? records[idx].waktuSalur : formatNow()) : ''
-          };
+          });
         }
       } else {
-        records.unshift({
+        records.unshift(touch({
           uid: 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           ...payload,
           sumber: 'Rekap',
           waktuDaftar: formatNow(),
-          waktuSalur: status === 'SALUR' ? formatNow() : ''
-        });
+          waktuSalur: status === 'SALUR' ? formatNow() : '',
+          ext: Object.assign({ id: 'SB-RK-' + Date.now(), createdAt: formatNow() }, extPatch)
+        }));
       }
 
       saveLocal();
       closeModal('modalForm');
-      if (getConfig().autoSync) pushToServer(true).catch(() => {});
+      if (getConfig().autoSync) syncServer(true).catch(() => {});
     }
 
     function hapusData(uid) {
-      if (!confirm('Hapus data pendaftar ini?')) return;
+      const target = records.find(r => r.uid === uid);
+      if (!target || !confirm('Hapus data pendaftar ini? (juga akan terhapus di server, Induk & Petugas saat sinkron)')) return;
       records = records.filter(r => r.uid !== uid);
+      queueDelete(String(target.regId));
       saveLocal();
+      if (getConfig().autoSync) syncServer(true).catch(() => {});
     }
 
     function openModalTools() {
@@ -885,6 +1170,7 @@ Update: ${formatNow()}
 
     function exportExcel() {
       if (records.length === 0) return alert('Belum ada data untuk diexport.');
+      if (typeof XLSX === 'undefined') return alert('Library Excel belum termuat. Hubungkan HP ke internet lalu buka ulang aplikasi.');
       const rows = records.map((r, i) => ({
         'No': i + 1,
         'ID / NIK': r.regId || '',
@@ -892,6 +1178,12 @@ Update: ${formatNow()}
         'No HP': r.hp || '',
         'Alamat / Wilayah': r.alamat || '',
         'Kategori': r.kategori || '',
+        'Nominal': (r.ext && r.ext.nominal) || 0,
+        'Metode': (r.ext && r.ext.metode) || '',
+        'RT/RW': (r.ext && r.ext.rtrw) || '',
+        'Kelurahan': (r.ext && r.ext.kelurahan) || '',
+        'Kecamatan': (r.ext && r.ext.kecamatan) || '',
+        'Kota': (r.ext && r.ext.kota) || '',
         'Status Penyaluran': r.status === 'SALUR' ? 'Tersalurkan' : 'Belum Tersalurkan',
         'Waktu Salur': r.waktuSalur || '',
         'Sumber': r.sumber || '',
@@ -904,6 +1196,7 @@ Update: ${formatNow()}
     }
 
     function downloadTemplateExcel() {
+      if (typeof XLSX === 'undefined') return alert('Library Excel belum termuat. Hubungkan HP ke internet lalu buka ulang aplikasi.');
       const sample = [
         { ID: 'REG-001', Nama: 'Budi Santoso', HP: '081234567890', Alamat: 'RT 01 RW 02', Kategori: 'Prioritas', Status: 'Tersalurkan', Catatan: 'Petugas A' },
         { ID: 'REG-002', Nama: 'Siti Aminah', HP: '085612345678', Alamat: 'RT 03 RW 02', Kategori: 'Umum', Status: 'Belum', Catatan: '' }
@@ -917,16 +1210,17 @@ Update: ${formatNow()}
     function importExcel(e) {
       const file = e.target.files[0];
       if (!file) return;
+      if (typeof XLSX === 'undefined') { alert('Library Excel belum termuat. Hubungkan HP ke internet lalu buka ulang aplikasi.'); e.target.value = ''; return; }
       const reader = new FileReader();
       reader.onload = function(evt) {
         try {
           const wb = XLSX.read(evt.target.result, { type: 'binary' });
           const sheet = wb.Sheets[wb.SheetNames[0]];
           const json = XLSX.utils.sheet_to_json(sheet);
-          const count = mergeRecords(json);
+          const count = mergeRecords(json, 'Excel');
           closeModal('modalTools');
           alert(`Berhasil mengimpor & menggabungkan ${count} data pendaftar.`);
-          if (getConfig().autoSync) pushToServer(true).catch(() => {});
+          if (getConfig().autoSync) syncServer(true).catch(() => {});
         } catch (err) {
           alert('Gagal membaca file Excel/CSV: ' + err.message);
         }
@@ -942,12 +1236,13 @@ Update: ${formatNow()}
         { regId: 'REG-003', nama: 'Slamet Riyadi', hp: '08123450003', alamat: 'RT 04 / RW 01 Ketintang', kategori: 'Prioritas', status: 'BELUM', waktuSalur: '', catatan: '', sumber: 'Bansos Induk' },
         { regId: 'REG-004', nama: 'Dewi Kartika', hp: '08123450004', alamat: 'RT 02 / RW 02 Ketintang', kategori: 'Umum', status: 'BELUM', waktuSalur: '', catatan: '', sumber: 'Bansos Induk' }
       ];
-      mergeRecords(samples);
+      mergeRecords(samples, 'Contoh');
     }
 
     function resetAllData() {
-      if (!confirm('Yakin hapus SEMUA data pendaftar lokal di HP ini?')) return;
+      if (!confirm('Yakin hapus SEMUA data lokal di HP ini?\n(Data di server TIDAK dihapus; akan ditarik kembali saat Sync.)')) return;
       records = [];
+      syncMeta.since = 0; syncMeta.syncCount = 0; syncMeta.pendingDeletes = [];
       saveLocal();
       closeModal('modalTools');
     }
