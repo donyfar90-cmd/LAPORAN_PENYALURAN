@@ -1,3 +1,3 @@
-# Rekap Penyalur APK v1.7.0
+# Rekap Penyaluran APK
 
-Menghilangkan ketergantungan pada CDN eksternal (`cdn.tailwindcss.com` & `xlsx.full.min.js`) agar tampilan dan seluruh tombol/menu di Android WebView (`https://localhost`) selalu aktif, responsif, dan tidak terblokir saat jaringan lambat/terbatas.
+Paket source code identik dengan `app-debug.apk` yang sudah jadi (tanpa mengubah kode aplikasi).

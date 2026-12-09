@@ -1,7 +1,7 @@
 {
   "name": "rekap-penyaluran-app",
-  "version": "1.7.0",
-  "description": "APK Rekap Penyalur dengan CSS/JS mandiri (tanpa blokir CDN eksternal) & seluruh tombol/menu aktif",
+  "version": "1.4.0",
+  "description": "APK Rekap Penyaluran Si Bansos",
   "main": "index.js",
   "scripts": {
     "build": "echo 'Static build ready'"
