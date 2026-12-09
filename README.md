@@ -1,3 +1,3 @@
-# Rekap Penyalur APK — Terhubung ke https://sibansos-sync-server.kolekmsj.workers.dev
+# Rekap Penyalur APK v1.4.0
 
-Paket siap build APK Android (Capacitor 6.1.0 + GitHub Actions) yang sudah dikonfigurasi bawaan ke server `https://sibansos-sync-server.kolekmsj.workers.dev`.
+Sudah dilengkapi `smartHttpRequest` (CapacitorHttp native + `fetch` dengan timeout + `XMLHttpRequest` fallback) serta tombol **🔍 Tes** di menu **Pengaturan & Sync** untuk mengecek respons langsung dari `https://sibansos-sync-server.kolekmsj.workers.dev`.

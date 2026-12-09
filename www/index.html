@@ -22,7 +22,7 @@
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
           Rekap Penyaluran
         </h1>
-        <p class="text-[11px] text-slate-400 truncate max-w-[230px]" id="subtitleInfo">sibansos-sync-server.kolekmsj.workers.dev</p>
+        <p class="text-[11px] text-slate-400 truncate max-w-[220px]" id="subtitleInfo">sibansos-sync-server.kolekmsj.workers.dev</p>
       </div>
       <div class="flex gap-1.5">
         <button onclick="syncServer(false)" id="btnSyncAll" class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs font-semibold px-2.5 py-2 rounded-lg shadow transition">
@@ -68,7 +68,7 @@
     <!-- Status Koneksi Server Bar -->
     <div class="bg-white rounded-xl p-2.5 border border-slate-200 shadow-sm mb-3 flex items-center justify-between text-[11px] gap-2">
       <div class="truncate">
-        <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-semibold">Server Aktif</span>
+        <span id="badgeServerStatus" class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-semibold">Server Siap</span>
         <span id="lblKodeWilayah" class="text-slate-600 ml-1 font-medium">Wilayah: semua</span>
       </div>
       <button onclick="openModalTools()" class="text-indigo-600 font-bold underline shrink-0">Pengaturan & Sync</button>
@@ -212,11 +212,12 @@
           <input type="checkbox" id="chkAutoSync" class="w-4 h-4 accent-indigo-600" />
         </label>
         <div class="flex gap-2 pt-1">
+          <button onclick="testKoneksiServer()" class="bg-amber-100 border border-amber-400 text-amber-950 text-xs font-semibold py-2 px-2.5 rounded-lg">🔍 Tes</button>
           <button onclick="pullFromServer(false)" class="flex-1 bg-white border border-indigo-400 text-indigo-900 text-xs font-semibold py-2 rounded-lg">⬇️ Tarik Server</button>
           <button onclick="pushToServer(false)" class="flex-1 bg-indigo-600 text-white text-xs font-semibold py-2 rounded-lg">⬆️ Kirim Rekap</button>
         </div>
         <button onclick="syncServer(false)" class="w-full bg-slate-900 text-white text-xs font-bold py-2.5 rounded-lg">🔄 Sync Penuh (Tarik & Kirim)</button>
-        <p id="syncLogText" class="text-[11px] text-indigo-900/80"></p>
+        <p id="syncLogText" class="text-[11px] text-indigo-900/90 break-words"></p>
       </div>
 
       <!-- Import Excel/CSV & Reset -->
@@ -240,8 +241,8 @@
 
   <script>
     const DEFAULT_SERVER_URL = 'https://sibansos-sync-server.kolekmsj.workers.dev';
-    const STORAGE_KEY = 'rekap_penyaluran_data_v3';
-    const CFG_KEY = 'rekap_penyaluran_cfg_v3';
+    const STORAGE_KEY = 'rekap_penyaluran_data_v4';
+    const CFG_KEY = 'rekap_penyaluran_cfg_v4';
     let records = [];
     let currentFilter = 'ALL';
 
@@ -277,11 +278,11 @@
           serverUrl: parsed.serverUrl || DEFAULT_SERVER_URL,
           kodeWilayah: parsed.kodeWilayah || '',
           serverPath: parsed.serverPath || '',
-          autoSync: parsed.autoSync !== undefined ? !!parsed.autoSync : true,
+          autoSync: parsed.autoSync !== undefined ? !!parsed.autoSync : false,
           lastSyncLog: parsed.lastSyncLog || ''
         };
       } catch (e) {
-        return { serverUrl: DEFAULT_SERVER_URL, kodeWilayah: '', serverPath: '', autoSync: true, lastSyncLog: '' };
+        return { serverUrl: DEFAULT_SERVER_URL, kodeWilayah: '', serverPath: '', autoSync: false, lastSyncLog: '' };
       }
     }
 
@@ -329,6 +330,81 @@
         base += `${sep}kode=${encodeURIComponent(cfg.kodeWilayah)}&wilayah=${encodeURIComponent(cfg.kodeWilayah)}`;
       }
       return base;
+    }
+
+    // Lapisan HTTP tangguh: mencoba CapacitorHttp native (jika di APK) lalu fallback fetch + XHR dengan diagnosa detail
+    async function smartHttpRequest(url, options = {}) {
+      const method = (options.method || 'GET').toUpperCase();
+      const headers = options.headers || {};
+      const body = options.body;
+
+      // 1. Coba CapacitorHttp native jika tersedia di lingkungan APK Android
+      const capHttp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorHttp;
+      if (capHttp && typeof capHttp.request === 'function') {
+        try {
+          const capRes = await capHttp.request({
+            url: url,
+            method: method,
+            headers: headers,
+            data: body ? (typeof body === 'string' ? JSON.parse(body) : body) : undefined,
+            connectTimeout: 12000,
+            readTimeout: 12000
+          });
+          const status = capRes.status || 200;
+          const rawData = capRes.data;
+          const text = typeof rawData === 'string' ? rawData : JSON.stringify(rawData ?? {});
+          return {
+            ok: status >= 200 && status < 300,
+            status: status,
+            text: async () => text,
+            json: async () => (typeof rawData === 'object' && rawData !== null ? rawData : JSON.parse(text))
+          };
+        } catch (capErr) {
+          // Lanjut ke fallback fetch/XHR
+        }
+      }
+
+      // 2. Coba fetch standar dengan AbortController timeout 12 detik
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      try {
+        const res = await fetch(url, {
+          method: method,
+          headers: headers,
+          body: method !== 'GET' ? body : undefined,
+          mode: 'cors',
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+        return res;
+      } catch (fetchErr) {
+        clearTimeout(timer);
+        // 3. Coba XMLHttpRequest sebagai fallback terakhir
+        return await new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open(method, url, true);
+          xhr.timeout = 12000;
+          for (const [k, v] of Object.entries(headers)) {
+            try { xhr.setRequestHeader(k, v); } catch (_) {}
+          }
+          xhr.onload = () => {
+            const respText = xhr.responseText || '';
+            resolve({
+              ok: xhr.status >= 200 && xhr.status < 300,
+              status: xhr.status,
+              text: async () => respText,
+              json: async () => JSON.parse(respText)
+            });
+          };
+          xhr.onerror = () => {
+            reject(new Error(`Koneksi diblokir/gagal ke ${url} (cek internet HP, DNS/private DNS, atau CORS/worker aktif)`));
+          };
+          xhr.ontimeout = () => {
+            reject(new Error(`Timeout (12s) saat menghubungi ${url}`));
+          };
+          xhr.send(method !== 'GET' ? body : null);
+        });
+      }
     }
 
     function updateStats() {
@@ -434,7 +510,7 @@
       saveLocal();
       const cfg = getConfig();
       if (cfg.autoSync) {
-        pushToServer(true);
+        pushToServer(true).catch(() => {});
       }
     }
 
@@ -558,25 +634,56 @@
       };
     }
 
-    function setLog(msg) {
+    function setLog(msg, isError = false) {
       const prev = getConfig();
       localStorage.setItem(CFG_KEY, JSON.stringify({ ...prev, lastSyncLog: msg }));
-      document.getElementById('syncLogText').textContent = msg;
+      const el = document.getElementById('syncLogText');
+      el.textContent = msg;
+      el.className = isError ? 'text-[11px] text-rose-700 font-semibold break-words' : 'text-[11px] text-indigo-900/90 break-words';
+
+      const badge = document.getElementById('badgeServerStatus');
+      if (isError) {
+        badge.textContent = 'Offline / Gagal';
+        badge.className = 'px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-semibold';
+      } else {
+        badge.textContent = 'Server Terhubung';
+        badge.className = 'px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold';
+      }
+    }
+
+    async function testKoneksiServer() {
+      const cfg = saveConfigSilent();
+      const url = buildTargetUrl(cfg);
+      setLog(`Menguji koneksi ke ${url}...`);
+      try {
+        const res = await smartHttpRequest(url, { method: 'GET' });
+        const txt = await res.text();
+        setLog(`Tes OK (HTTP ${res.status}) • ${txt.slice(0, 120)}`, false);
+        alert(`Koneksi Berhasil! HTTP ${res.status}
+URL: ${url}`);
+      } catch (e) {
+        setLog(`Tes gagal: ${e.message}`, true);
+        alert(`Tes koneksi gagal:
+${e.message}`);
+      }
     }
 
     async function pullFromServer(silent = false) {
       const cfg = saveConfigSilent();
       const url = buildTargetUrl(cfg);
       try {
-        const res = await fetch(url, { headers: { 'X-Source-App': 'Rekap-Penyalur-APK' } });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const json = await res.json();
+        const res = await smartHttpRequest(url, { method: 'GET' });
+        const rawText = await res.text();
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${rawText.slice(0, 100)}`);
+        let json = {};
+        try { json = JSON.parse(rawText); } catch (_) { json = {}; }
         const arr = extractRecordsArray(json);
         const count = arr ? mergeRecords(arr) : 0;
-        setLog(`Tarik server berhasil (${count} data) • ${formatNow()}`);
+        setLog(`Tarik server berhasil (${count} data) • ${formatNow()}`, false);
         if (!silent) alert(`Berhasil menarik & menggabungkan ${count} data dari server.`);
         return count;
       } catch (e) {
+        setLog(`Gagal tarik: ${e.message}`, true);
         if (!silent) alert('Gagal tarik dari server: ' + e.message);
         throw e;
       }
@@ -586,19 +693,18 @@
       const cfg = saveConfigSilent();
       const url = buildTargetUrl(cfg);
       try {
-        const res = await fetch(url, {
+        const res = await smartHttpRequest(url, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Source-App': 'Rekap-Penyalur-APK'
-          },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(buildPayload(cfg))
         });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        setLog(`Kirim rekap ke server berhasil (${records.length} data) • ${formatNow()}`);
+        const rawText = await res.text();
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${rawText.slice(0, 100)}`);
+        setLog(`Kirim rekap ke server berhasil (${records.length} data) • ${formatNow()}`, false);
         if (!silent) alert(`Berhasil mengirim ${records.length} rekap penyaluran ke server!`);
         return true;
       } catch (e) {
+        setLog(`Gagal kirim: ${e.message}`, true);
         if (!silent) alert('Gagal kirim ke server: ' + e.message);
         throw e;
       }
@@ -610,7 +716,7 @@
       try {
         await pullFromServer(true);
         await pushToServer(true);
-        setLog(`Sync penuh sukses (${records.length} data) • ${formatNow()}`);
+        setLog(`Sync penuh sukses (${records.length} data) • ${formatNow()}`, false);
         if (!silent) {
           alert(`Sinkronisasi Berhasil!
 Total Terdaftar: ${records.length}
@@ -682,7 +788,7 @@ Sudah Tersalurkan: ${records.filter(r => r.status === 'SALUR').length}`);
 
       saveLocal();
       closeModal('modalForm');
-      if (getConfig().autoSync) pushToServer(true);
+      if (getConfig().autoSync) pushToServer(true).catch(() => {});
     }
 
     function hapusData(uid) {
@@ -794,7 +900,7 @@ Update: ${formatNow()}
           const count = mergeRecords(json);
           closeModal('modalTools');
           alert(`Berhasil mengimpor & menggabungkan ${count} data pendaftar.`);
-          if (getConfig().autoSync) pushToServer(true);
+          if (getConfig().autoSync) pushToServer(true).catch(() => {});
         } catch (err) {
           alert('Gagal membaca file Excel/CSV: ' + err.message);
         }
