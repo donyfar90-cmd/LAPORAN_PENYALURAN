@@ -1,7 +1,7 @@
 {
   "name": "rekap-penyaluran-app",
-  "version": "1.4.0",
-  "description": "APK Rekap Penyalur terhubung ke sibansos-sync-server.kolekmsj.workers.dev dengan Capacitor HTTP & fallback aman",
+  "version": "1.5.0",
+  "description": "APK Rekap Penyalur dengan fallback otomatis path/endpoint Worker (/, /sync, /api/sync, /records, /penyaluran)",
   "main": "index.js",
   "scripts": {
     "build": "echo 'Static build ready'"

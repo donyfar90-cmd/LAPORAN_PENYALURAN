@@ -1,3 +1,3 @@
-# Rekap Penyalur APK v1.4.0
+# Rekap Penyalur APK v1.5.0
 
-Sudah dilengkapi `smartHttpRequest` (CapacitorHttp native + `fetch` dengan timeout + `XMLHttpRequest` fallback) serta tombol **🔍 Tes** di menu **Pengaturan & Sync** untuk mengecek respons langsung dari `https://sibansos-sync-server.kolekmsj.workers.dev`.
+Otomatis mencoba beberapa path umum pada Cloudflare Worker (`/` , `/sync`, `/api/sync`, `/records`, `/penyaluran`, `/rekap`, `/pendaftar`, `/data`, `/api/records`, `/api/penyaluran`) jika menemui `HTTP 404` ("Endpoint tidak ditemukan").
