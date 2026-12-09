@@ -4,236 +4,636 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Rekap Penyaluran & Pendaftar</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
-    * { -webkit-tap-highlight-color: transparent; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f1f5f9; }
-    .tab-active { color: #059669; border-bottom: 3px solid #059669; font-weight: 700; }
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --emerald: #059669;
+      --emerald-bright: #10b981;
+      --indigo: #4f46e5;
+      --amber: #f59e0b;
+      --rose: #e11d48;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 0 0 92px 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+    }
+    .header {
+      background: #0f172a;
+      color: #ffffff;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
+    }
+    .wrap {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 0 10px 0;
+    }
+    .brand-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot-live {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #34d399;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .brand-sub {
+      margin: 2px 0 0 0;
+      font-size: 11px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 220px;
+    }
+    .top-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    button, input, select {
+      font-family: inherit;
+    }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-sync {
+      background: var(--indigo);
+      color: #fff;
+      font-size: 12px;
+      padding: 9px 11px;
+    }
+    .btn-add {
+      background: var(--emerald-bright);
+      color: #fff;
+      font-size: 12px;
+      padding: 9px 12px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding-bottom: 12px;
+    }
+    .stat-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .stat-card.salur {
+      background: rgba(6, 78, 59, 0.75);
+      border-color: rgba(16, 185, 129, 0.5);
+    }
+    .stat-card.belum {
+      background: rgba(120, 53, 15, 0.55);
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+    .stat-label {
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+    .stat-val {
+      font-size: 20px;
+      font-weight: 800;
+      margin-top: 2px;
+      color: #fff;
+    }
+    .stat-card.salur .stat-val { color: #34d399; }
+    .stat-card.belum .stat-val { color: #fbbf24; }
+    .progress-wrap { padding-bottom: 12px; }
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #cbd5e1;
+      margin-bottom: 5px;
+    }
+    .progress-pct { font-weight: 800; color: #34d399; }
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--emerald-bright);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .main-area { padding-top: 14px; }
+    .status-bar {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+    .badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #e0e7ff;
+      color: #3730a3;
+      display: inline-block;
+    }
+    .badge.ok { background: #d1fae5; color: #065f46; }
+    .badge.err { background: #ffe4e6; color: #9f1239; }
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--indigo);
+      font-weight: 700;
+      font-size: 12px;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 4px;
+    }
+    .tabs-bar {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      display: flex;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .tab-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      padding: 11px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      color: var(--emerald);
+      border-bottom-color: var(--emerald);
+      font-weight: 800;
+      background: #f0fdf4;
+    }
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .search-box {
+      position: relative;
+      flex: 1;
+    }
+    .search-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 11px 32px 11px 12px;
+      font-size: 13px;
+      color: var(--ink);
+    }
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: #94a3b8;
+      font-size: 14px;
+      cursor: pointer;
+      padding: 4px;
+    }
+    .btn-menu {
+      background: var(--surface);
+      border: 1px solid #cbd5e1;
+      color: var(--ink);
+      font-size: 12px;
+      padding: 0 12px;
+      border-radius: 12px;
+    }
+    .item-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .item-card.is-salur { border-color: #6ee7b7; }
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .item-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .tag-id {
+      font-family: monospace;
+      font-size: 11px;
+      background: #f1f5f9;
+      color: #475569;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .tag-kat {
+      font-size: 10px;
+      font-weight: 700;
+      background: #eff6ff;
+      color: #1d4ed8;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .item-name { margin: 6px 0 2px 0; font-size: 15px; font-weight: 700; color: var(--ink); }
+    .item-addr { margin: 0; font-size: 12px; color: var(--muted); }
+    .item-time { margin: 5px 0 0 0; font-size: 11px; font-weight: 600; color: var(--emerald); }
+    .item-note { margin: 3px 0 0 0; font-size: 11px; font-style: italic; color: var(--muted); }
+    .item-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .btn-salur {
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+    }
+    .btn-salur.done { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
+    .btn-salur.todo { background: var(--amber); color: #fff; }
+    .item-links { display: flex; gap: 10px; font-size: 11px; }
+    .txt-link {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .txt-link.wa { color: var(--emerald); }
+    .txt-link.del:hover { color: var(--rose); }
+    .empty-box {
+      background: var(--surface);
+      border: 2px dashed #cbd5e1;
+      border-radius: 16px;
+      padding: 36px 20px;
+      text-align: center;
+    }
+    .empty-title { margin: 8px 0 4px 0; font-size: 14px; font-weight: 700; }
+    .empty-sub { margin: 0 0 14px 0; font-size: 12px; color: var(--muted); }
+    .empty-btns { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+    .bottom-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      padding: 10px 16px;
+      z-index: 25;
+      box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.08);
+    }
+    .bottom-inner {
+      max-width: 640px;
+      margin: 0 auto;
+      display: flex;
+      gap: 8px;
+    }
+    .btn-dark { flex: 1; background: #0f172a; color: #fff; font-size: 12px; padding: 11px; }
+    .btn-green { flex: 1; background: var(--emerald); color: #fff; font-size: 12px; padding: 11px; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+    .modal-backdrop.open { display: flex; }
+    @media (min-width: 640px) {
+      .modal-backdrop { align-items: center; padding: 16px; }
+      .modal-card { border-radius: 18px !important; }
+    }
+    .modal-card {
+      background: var(--surface);
+      width: 100%;
+      max-width: 480px;
+      border-radius: 18px 18px 0 0;
+      padding: 18px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 35px rgba(0, 0, 0, 0.25);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 12px;
+    }
+    .modal-title { margin: 0; font-size: 15px; font-weight: 800; }
+    .close-x {
+      background: none;
+      border: none;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+    .field { margin-bottom: 10px; }
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+    .field input, .field select {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 13px;
+      background: #fff;
+      color: var(--ink);
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .panel-box {
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .panel-box.gray { background: #f8fafc; border-color: var(--line); }
+    .panel-heading {
+      margin: 0 0 8px 0;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #1e1b4b;
+    }
+    .panel-box.gray .panel-heading { color: #334155; }
+    .autosync-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: #1e1b4b;
+      margin: 8px 0;
+      cursor: pointer;
+    }
+    .btn-row { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+    .btn-tes { background: #fef3c7; border: 1px solid #f59e0b; color: #78350f; font-size: 12px; padding: 8px 10px; }
+    .btn-sec { flex: 1; background: #fff; border: 1px solid #818cf8; color: #312e81; font-size: 12px; padding: 8px; }
+    .btn-pri { flex: 1; background: var(--indigo); color: #fff; font-size: 12px; padding: 8px; }
+    .btn-full-dark { width: 100%; background: #0f172a; color: #fff; font-size: 12px; padding: 10px; }
+    .log-text { margin: 8px 0 0 0; font-size: 11px; color: #312e81; word-break: break-word; }
+    .log-text.err { color: #be123c; font-weight: 700; }
+    .btn-light { background: #fff; border: 1px solid #cbd5e1; color: #334155; font-size: 12px; padding: 8px 10px; }
+    .btn-danger-soft { background: #fff1f2; border: 1px solid #fecdd3; color: #be123c; font-size: 12px; padding: 8px 10px; }
   </style>
 </head>
-<body class="pb-24 text-slate-800">
+<body>
 
-  <!-- Header -->
-  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
-    <div class="max-w-xl mx-auto px-4 py-3.5 flex items-center justify-between">
-      <div>
-        <h1 class="text-lg font-bold tracking-tight flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
-          Rekap Penyaluran
-        </h1>
-        <p class="text-[11px] text-slate-400 truncate max-w-[220px]" id="subtitleInfo">sibansos-sync-server.kolekmsj.workers.dev</p>
+  <header class="header">
+    <div class="wrap">
+      <div class="top-bar">
+        <div>
+          <h1 class="brand-title"><span class="dot-live"></span>Rekap Penyaluran</h1>
+          <p class="brand-sub" id="subtitleInfo">sibansos-sync-server.kolekmsj.workers.dev</p>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="btn btn-sync" id="btnSyncAll" onclick="syncServer(false)">🔄 Sync Server</button>
+          <button type="button" class="btn btn-add" onclick="openModalTambah()">+ Input</button>
+        </div>
       </div>
-      <div class="flex gap-1.5">
-        <button onclick="syncServer(false)" id="btnSyncAll" class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs font-semibold px-2.5 py-2 rounded-lg shadow transition">
-          🔄 Sync Server
-        </button>
-        <button onclick="openModalTambah()" class="bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white text-xs font-semibold px-3 py-2 rounded-lg shadow transition">
-          + Input
-        </button>
-      </div>
-    </div>
 
-    <!-- Ringkasan Statistik Cepat -->
-    <div class="max-w-xl mx-auto px-4 pb-3.5 grid grid-cols-3 gap-2">
-      <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-2.5 text-center">
-        <div class="text-[11px] text-slate-400 uppercase font-medium">Terdaftar</div>
-        <div class="text-xl font-extrabold text-white mt-0.5" id="statTotal">0</div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Terdaftar</div>
+          <div class="stat-val" id="statTotal">0</div>
+        </div>
+        <div class="stat-card salur">
+          <div class="stat-label">Tersalurkan</div>
+          <div class="stat-val" id="statSalur">0</div>
+        </div>
+        <div class="stat-card belum">
+          <div class="stat-label">Belum Salur</div>
+          <div class="stat-val" id="statBelum">0</div>
+        </div>
       </div>
-      <div class="bg-emerald-950/80 border border-emerald-700/60 rounded-xl p-2.5 text-center">
-        <div class="text-[11px] text-emerald-300 uppercase font-medium">Tersalurkan</div>
-        <div class="text-xl font-extrabold text-emerald-400 mt-0.5" id="statSalur">0</div>
-      </div>
-      <div class="bg-amber-950/70 border border-amber-700/50 rounded-xl p-2.5 text-center">
-        <div class="text-[11px] text-amber-300 uppercase font-medium">Belum Salur</div>
-        <div class="text-xl font-extrabold text-amber-400 mt-0.5" id="statBelum">0</div>
-      </div>
-    </div>
 
-    <!-- Progress Bar -->
-    <div class="max-w-xl mx-auto px-4 pb-3">
-      <div class="flex justify-between text-[11px] text-slate-300 mb-1">
-        <span>Progres Penyaluran</span>
-        <span id="statPersen" class="font-bold text-emerald-400">0%</span>
-      </div>
-      <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
-        <div id="progressBar" class="bg-emerald-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span>Progres Penyaluran</span>
+          <span class="progress-pct" id="statPersen">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressBar"></div>
+        </div>
       </div>
     </div>
   </header>
 
-  <!-- Main Content -->
-  <main class="max-w-xl mx-auto px-4 pt-4">
-
-    <!-- Status Koneksi Server Bar -->
-    <div class="bg-white rounded-xl p-2.5 border border-slate-200 shadow-sm mb-3 flex items-center justify-between text-[11px] gap-2">
-      <div class="truncate">
-        <span id="badgeServerStatus" class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-semibold">Server Siap</span>
-        <span id="lblKodeWilayah" class="text-slate-600 ml-1 font-medium">Path: otomatis</span>
+  <main class="wrap main-area">
+    <div class="status-bar">
+      <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+        <span class="badge" id="badgeServerStatus">Server Siap</span>
+        <span id="lblKodeWilayah" style="color:#475569; margin-left:6px; font-weight:600;">Path: otomatis</span>
       </div>
-      <button onclick="openModalTools()" class="text-indigo-600 font-bold underline shrink-0">Pengaturan & Sync</button>
+      <button type="button" class="link-btn" onclick="openModalTools()">Pengaturan & Sync</button>
     </div>
 
-    <!-- Filter Tabs -->
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 flex text-xs font-medium text-slate-500 mb-3 overflow-hidden">
-      <button onclick="setFilter('ALL')" id="tab-ALL" class="flex-1 py-2.5 text-center tab-active transition">
-        Semua (<span id="badgeAll">0</span>)
-      </button>
-      <button onclick="setFilter('SALUR')" id="tab-SALUR" class="flex-1 py-2.5 text-center transition">
-        Tersalurkan (<span id="badgeSalur">0</span>)
-      </button>
-      <button onclick="setFilter('BELUM')" id="tab-BELUM" class="flex-1 py-2.5 text-center transition">
-        Belum (<span id="badgeBelum">0</span>)
-      </button>
+    <div class="tabs-bar">
+      <button type="button" class="tab-btn active" id="tab-ALL" onclick="setFilter('ALL')">Semua (<span id="badgeAll">0</span>)</button>
+      <button type="button" class="tab-btn" id="tab-SALUR" onclick="setFilter('SALUR')">Tersalurkan (<span id="badgeSalur">0</span>)</button>
+      <button type="button" class="tab-btn" id="tab-BELUM" onclick="setFilter('BELUM')">Belum (<span id="badgeBelum">0</span>)</button>
     </div>
 
-    <!-- Search & Quick Actions -->
-    <div class="flex gap-2 mb-3">
-      <div class="relative flex-1">
-        <input type="text" id="searchInput" oninput="renderList()" placeholder="Cari nama, NIK/ID, alamat, atau petugas..."
-          class="w-full bg-white border border-slate-300 rounded-xl pl-3.5 pr-8 py-2.5 text-sm focus:outline-none focus:border-emerald-500 shadow-sm" />
-        <button onclick="document.getElementById('searchInput').value=''; renderList();" class="absolute right-2.5 top-2.5 text-slate-400 text-sm">✕</button>
+    <div class="search-row">
+      <div class="search-box">
+        <input type="text" class="search-input" id="searchInput" oninput="renderList()" placeholder="Cari nama, NIK/ID, alamat, atau petugas..." />
+        <button type="button" class="search-clear" onclick="clearSearch()">✕</button>
       </div>
-      <button onclick="openModalTools()" class="bg-white border border-slate-300 px-3 rounded-xl text-slate-700 text-xs font-semibold shadow-sm active:bg-slate-100">
-        ⚙️ Menu
-      </button>
+      <button type="button" class="btn btn-menu" onclick="openModalTools()">⚙️ Menu</button>
     </div>
 
-    <!-- Daftar Pendaftar -->
-    <div id="listContainer" class="space-y-2.5"></div>
+    <div id="listContainer"></div>
 
-    <!-- Empty State -->
-    <div id="emptyState" class="hidden text-center py-12 bg-white rounded-2xl border border-dashed border-slate-300 mt-2">
-      <div class="text-3xl mb-2">📋</div>
-      <p class="text-sm font-semibold text-slate-700">Belum ada data pendaftar</p>
-      <p class="text-xs text-slate-500 mt-1 px-6">Tekan <b>Sync Server</b> untuk menarik data dari <b>sibansos-sync-server</b> atau klik <b>+ Input</b>.</p>
-      <div class="mt-4 flex justify-center gap-2">
-        <button onclick="syncServer(false)" class="text-xs bg-indigo-600 text-white font-semibold px-3.5 py-2 rounded-lg">
-          🔄 Sync Server
-        </button>
-        <button onclick="loadSampleData()" class="text-xs bg-slate-100 text-slate-700 font-semibold px-3.5 py-2 rounded-lg">
-          Data Simulasi
-        </button>
+    <div id="emptyState" class="empty-box" style="display:none;">
+      <div style="font-size:30px;">📋</div>
+      <p class="empty-title">Belum ada data pendaftar</p>
+      <p class="empty-sub">Tekan <b>Sync Server</b> untuk menarik data dari <b>sibansos-sync-server</b>, muat data simulasi, atau klik <b>+ Input</b>.</p>
+      <div class="empty-btns">
+        <button type="button" class="btn btn-sync" onclick="syncServer(false)">🔄 Sync Server</button>
+        <button type="button" class="btn btn-light" onclick="loadSampleData()">Data Simulasi</button>
+        <button type="button" class="btn btn-add" onclick="openModalTambah()">+ Input Data</button>
       </div>
     </div>
-
   </main>
 
-  <!-- Bottom Floating Summary Bar -->
-  <div class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 px-4 py-2.5 z-20 shadow-lg">
-    <div class="max-w-xl mx-auto flex items-center justify-between gap-2">
-      <button onclick="exportExcel()" class="flex-1 bg-slate-900 text-white text-xs font-semibold py-2.5 rounded-xl active:scale-95 transition">
-        📥 Export Excel
-      </button>
-      <button onclick="shareRekapWA()" class="flex-1 bg-emerald-600 text-white text-xs font-semibold py-2.5 rounded-xl active:scale-95 transition">
-        📲 Kirim Rekap WA
-      </button>
+  <div class="bottom-bar">
+    <div class="bottom-inner">
+      <button type="button" class="btn btn-dark" onclick="exportExcel()">📥 Export Excel / CSV</button>
+      <button type="button" class="btn btn-green" onclick="shareRekapWA()">📲 Kirim Rekap WA</button>
     </div>
   </div>
 
-  <!-- Modal Tambah / Edit Data -->
-  <div id="modalForm" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 shadow-xl max-h-[90vh] overflow-y-auto">
-      <div class="flex justify-between items-center pb-3 border-b border-slate-100">
-        <h2 id="modalFormTitle" class="font-bold text-base text-slate-800">Tambah Pendaftar Baru</h2>
-        <button onclick="closeModal('modalForm')" class="text-slate-400 hover:text-slate-700 text-lg font-bold">✕</button>
+  <!-- Modal Tambah / Edit -->
+  <div id="modalForm" class="modal-backdrop" onclick="backdropClose(event, 'modalForm')">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <h2 class="modal-title" id="modalFormTitle">Tambah Pendaftar Baru</h2>
+        <button type="button" class="close-x" onclick="closeModal('modalForm')">✕</button>
       </div>
-      <form id="formPendaftar" onsubmit="savePendaftar(event)" class="space-y-3 mt-3 text-sm">
+      <form id="formPendaftar" onsubmit="savePendaftar(event)">
         <input type="hidden" id="editId" />
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
-          <input type="text" id="inpNama" required placeholder="Contoh: Ahmad Fauzi" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500" />
+        <div class="field">
+          <label>Nama Lengkap *</label>
+          <input type="text" id="inpNama" required placeholder="Contoh: Ahmad Fauzi" />
         </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">NIK / No. Daftar</label>
-            <input type="text" id="inpId" placeholder="REG-001" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500" />
+        <div class="row-2">
+          <div class="field">
+            <label>NIK / No. Daftar</label>
+            <input type="text" id="inpId" placeholder="REG-001" />
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">No. WhatsApp</label>
-            <input type="tel" id="inpHp" placeholder="08123456789" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500" />
+          <div class="field">
+            <label>No. WhatsApp</label>
+            <input type="tel" id="inpHp" placeholder="08123456789" />
           </div>
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Alamat / Wilayah / Kelompok</label>
-          <input type="text" id="inpAlamat" placeholder="Contoh: RT 02 / RW 05 Gayungan" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500" />
+        <div class="field">
+          <label>Alamat / Wilayah / Kelompok</label>
+          <input type="text" id="inpAlamat" placeholder="Contoh: RT 02 / RW 05 Gayungan" />
         </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori / Jenis</label>
-            <input type="text" id="inpKategori" placeholder="Umum / Prioritas" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500" />
+        <div class="row-2">
+          <div class="field">
+            <label>Kategori / Jenis</label>
+            <input type="text" id="inpKategori" placeholder="Umum / Prioritas" />
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Status Penyaluran</label>
-            <select id="inpStatus" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white focus:outline-none focus:border-emerald-500">
+          <div class="field">
+            <label>Status Penyaluran</label>
+            <select id="inpStatus">
               <option value="BELUM">Belum Tersalurkan</option>
               <option value="SALUR">Sudah Tersalurkan</option>
             </select>
           </div>
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan / Nama Petugas</label>
-          <input type="text" id="inpCatatan" placeholder="Opsional: nama petugas / paket sembako" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500" />
+        <div class="field">
+          <label>Keterangan / Nama Petugas</label>
+          <input type="text" id="inpCatatan" placeholder="Opsional: nama petugas / paket sembako" />
         </div>
-        <div class="pt-2 flex gap-2">
-          <button type="button" onclick="closeModal('modalForm')" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-600 font-semibold">Batal</button>
-          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-semibold shadow">Simpan Data</button>
+        <div class="btn-row" style="margin-top:12px;">
+          <button type="button" class="btn btn-light" style="flex:1; padding:11px;" onclick="closeModal('modalForm')">Batal</button>
+          <button type="submit" class="btn btn-add" style="flex:1; padding:11px;">Simpan Data</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal Pengaturan Server & Sync -->
-  <div id="modalTools" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 shadow-xl max-h-[90vh] overflow-y-auto space-y-4">
-      <div class="flex justify-between items-center pb-2 border-b border-slate-100">
-        <h2 class="font-bold text-base text-slate-800">Sinkronisasi Server Si Bansos</h2>
-        <button onclick="closeModal('modalTools')" class="text-slate-400 hover:text-slate-700 text-lg font-bold">✕</button>
+  <!-- Modal Pengaturan & Sync -->
+  <div id="modalTools" class="modal-backdrop" onclick="backdropClose(event, 'modalTools')">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <h2 class="modal-title">Pengaturan & Sinkronisasi Server</h2>
+        <button type="button" class="close-x" onclick="closeModal('modalTools')">✕</button>
       </div>
 
-      <div class="bg-indigo-50/90 p-3.5 rounded-xl border border-indigo-200 space-y-2.5">
-        <h3 class="text-xs font-bold text-indigo-950 uppercase">1. Endpoint Server Utama</h3>
-        <div>
-          <label class="block text-[11px] font-semibold text-indigo-900 mb-1">URL Worker / Server</label>
-          <input type="url" id="serverUrl" class="w-full text-xs border border-indigo-300 rounded-lg px-2.5 py-2 bg-white font-mono" />
+      <div class="panel-box">
+        <h3 class="panel-heading">1. Endpoint Server Si Bansos</h3>
+        <div class="field">
+          <label>URL Worker / Server</label>
+          <input type="url" id="serverUrl" />
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block text-[11px] font-semibold text-indigo-900 mb-1">Kode Wilayah / Room</label>
-            <input type="text" id="kodeWilayah" placeholder="opsional" class="w-full text-xs border border-indigo-300 rounded-lg px-2.5 py-2 bg-white" />
+        <div class="row-2">
+          <div class="field">
+            <label>Kode Wilayah / Room</label>
+            <input type="text" id="kodeWilayah" placeholder="opsional" />
           </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-indigo-900 mb-1">Path / Route (kosongkan = auto)</label>
-            <input type="text" id="serverPath" placeholder="kosongkan = auto cari route" class="w-full text-xs border border-indigo-300 rounded-lg px-2.5 py-2 bg-white" />
+          <div class="field">
+            <label>Path / Route (kosong = auto)</label>
+            <input type="text" id="serverPath" placeholder="kosongkan = auto" />
           </div>
         </div>
-        <label class="flex items-center justify-between text-xs font-semibold text-indigo-950 pt-1 cursor-pointer">
+        <label class="autosync-row">
           <span>Auto-Sync saat buka app & ubah status</span>
-          <input type="checkbox" id="chkAutoSync" class="w-4 h-4 accent-indigo-600" />
+          <input type="checkbox" id="chkAutoSync" style="width:18px; height:18px;" />
         </label>
-        <div class="flex gap-2 pt-1">
-          <button onclick="testKoneksiServer()" class="bg-amber-100 border border-amber-400 text-amber-950 text-xs font-semibold py-2 px-2.5 rounded-lg">🔍 Tes</button>
-          <button onclick="pullFromServer(false)" class="flex-1 bg-white border border-indigo-400 text-indigo-900 text-xs font-semibold py-2 rounded-lg">⬇️ Tarik Server</button>
-          <button onclick="pushToServer(false)" class="flex-1 bg-indigo-600 text-white text-xs font-semibold py-2 rounded-lg">⬆️ Kirim Rekap</button>
+        <div class="btn-row">
+          <button type="button" class="btn btn-tes" onclick="testKoneksiServer()">🔍 Tes</button>
+          <button type="button" class="btn btn-sec" onclick="pullFromServer(false)">⬇️ Tarik Server</button>
+          <button type="button" class="btn btn-pri" onclick="pushToServer(false)">⬆️ Kirim Rekap</button>
         </div>
-        <button onclick="syncServer(false)" class="w-full bg-slate-900 text-white text-xs font-bold py-2.5 rounded-lg">🔄 Sync Penuh (Tarik & Kirim)</button>
-        <p id="syncLogText" class="text-[11px] text-indigo-900/90 break-words"></p>
+        <button type="button" class="btn btn-full-dark" onclick="syncServer(false)">🔄 Sync Penuh (Tarik & Kirim)</button>
+        <p id="syncLogText" class="log-text"></p>
       </div>
 
-      <!-- Import Excel/CSV & Reset -->
-      <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
-        <h3 class="text-xs font-bold text-slate-700 uppercase">2. Import Excel & Data Lokal</h3>
-        <div class="flex gap-2">
-          <label class="flex-1 bg-slate-800 text-white text-xs font-semibold py-2 px-3 rounded-lg text-center cursor-pointer">
-            📂 Import Excel/CSV
-            <input type="file" accept=".xlsx,.xls,.csv" onchange="importExcel(event)" class="hidden" />
+      <div class="panel-box gray">
+        <h3 class="panel-heading">2. Import / Export Data Lokal</h3>
+        <div class="btn-row">
+          <label class="btn btn-full-dark" style="flex:1; cursor:pointer;">
+            📂 Import CSV / TXT
+            <input type="file" id="fileImportInput" accept=".csv,.txt" onchange="importCsvFile(event)" style="display:none;" />
           </label>
-          <button onclick="downloadTemplateExcel()" class="bg-white border border-slate-300 text-slate-700 text-xs font-semibold py-2 px-3 rounded-lg">
-            Template
-          </button>
-          <button onclick="resetAllData()" class="bg-rose-50 border border-rose-200 text-rose-600 text-xs font-semibold py-2 px-3 rounded-lg">
-            Reset
-          </button>
+          <button type="button" class="btn btn-light" onclick="downloadTemplateCsv()">Template CSV</button>
+          <button type="button" class="btn btn-danger-soft" onclick="resetAllData()">Reset</button>
         </div>
       </div>
     </div>
@@ -241,8 +641,8 @@
 
   <script>
     const DEFAULT_SERVER_URL = 'https://sibansos-sync-server.kolekmsj.workers.dev';
-    const STORAGE_KEY = 'rekap_penyaluran_data_v5';
-    const CFG_KEY = 'rekap_penyaluran_cfg_v5';
+    const STORAGE_KEY = 'rekap_penyaluran_data_v7';
+    const CFG_KEY = 'rekap_penyaluran_cfg_v7';
     const CANDIDATE_PATHS = ['', 'sync', 'api/sync', 'records', 'penyaluran', 'rekap', 'pendaftar', 'data', 'api/records', 'api/penyaluran'];
 
     let records = [];
@@ -251,8 +651,13 @@
     function init() {
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) records = JSON.parse(saved);
-      } catch (e) { records = []; }
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) records = parsed;
+        }
+      } catch (e) {
+        records = [];
+      }
       loadConfig();
       renderAll();
 
@@ -263,7 +668,9 @@
     }
 
     function saveLocal() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      } catch (e) {}
       renderAll();
     }
 
@@ -300,26 +707,37 @@
 
     function loadConfig() {
       const cfg = getConfig();
-      document.getElementById('serverUrl').value = cfg.serverUrl;
-      document.getElementById('kodeWilayah').value = cfg.kodeWilayah;
-      document.getElementById('serverPath').value = cfg.serverPath;
-      document.getElementById('chkAutoSync').checked = cfg.autoSync;
-      if (cfg.lastSyncLog) document.getElementById('syncLogText').textContent = cfg.lastSyncLog;
+      const elUrl = document.getElementById('serverUrl');
+      const elKode = document.getElementById('kodeWilayah');
+      const elPath = document.getElementById('serverPath');
+      const elAuto = document.getElementById('chkAutoSync');
+      const elLog = document.getElementById('syncLogText');
+      if (elUrl) elUrl.value = cfg.serverUrl;
+      if (elKode) elKode.value = cfg.kodeWilayah;
+      if (elPath) elPath.value = cfg.serverPath;
+      if (elAuto) elAuto.checked = cfg.autoSync;
+      if (elLog && cfg.lastSyncLog) elLog.textContent = cfg.lastSyncLog;
     }
 
     function saveConfigSilent() {
       const prev = getConfig();
-      const manualPath = document.getElementById('serverPath').value.trim().replace(/^\/+/, '');
+      const rawUrl = (document.getElementById('serverUrl')?.value || DEFAULT_SERVER_URL).trim().replace(/\/+$/, '');
+      const kode = (document.getElementById('kodeWilayah')?.value || '').trim();
+      const manualPath = (document.getElementById('serverPath')?.value || '').trim().replace(/^\/+/, '');
+      const autoSync = !!document.getElementById('chkAutoSync')?.checked;
+
       const cfg = {
         ...prev,
-        serverUrl: (document.getElementById('serverUrl').value || DEFAULT_SERVER_URL).trim().replace(/\/+$/, ''),
-        kodeWilayah: document.getElementById('kodeWilayah').value.trim(),
+        serverUrl: rawUrl || DEFAULT_SERVER_URL,
+        kodeWilayah: kode,
         serverPath: manualPath,
         detectedPullPath: manualPath ? manualPath : prev.detectedPullPath,
         detectedPushPath: manualPath ? manualPath : prev.detectedPushPath,
-        autoSync: document.getElementById('chkAutoSync').checked
+        autoSync: autoSync
       };
-      localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+      try {
+        localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+      } catch (e) {}
       updateHeaderMeta();
       return cfg;
     }
@@ -331,28 +749,33 @@
         detectedPullPath: pullPath !== undefined ? pullPath : prev.detectedPullPath,
         detectedPushPath: pushPath !== undefined ? pushPath : prev.detectedPushPath
       };
-      localStorage.setItem(CFG_KEY, JSON.stringify(updated));
+      try {
+        localStorage.setItem(CFG_KEY, JSON.stringify(updated));
+      } catch (e) {}
       updateHeaderMeta();
     }
 
     function updateHeaderMeta() {
       const cfg = getConfig();
-      try {
-        const host = new URL(cfg.serverUrl).hostname;
-        document.getElementById('subtitleInfo').textContent = host;
-      } catch (e) {
-        document.getElementById('subtitleInfo').textContent = cfg.serverUrl;
+      const subEl = document.getElementById('subtitleInfo');
+      if (subEl) {
+        try {
+          subEl.textContent = new URL(cfg.serverUrl).hostname;
+        } catch (e) {
+          subEl.textContent = cfg.serverUrl;
+        }
       }
-      const activePath = cfg.serverPath || cfg.detectedPushPath || cfg.detectedPullPath || 'otomatis';
-      document.getElementById('lblKodeWilayah').textContent = `Path: /${activePath.replace(/^\/+/, '')}`.replace(/\/$/, '') || 'Path: /';
+      const lblEl = document.getElementById('lblKodeWilayah');
+      if (lblEl) {
+        const activePath = cfg.serverPath || cfg.detectedPushPath || cfg.detectedPullPath || '';
+        lblEl.textContent = activePath ? `Path: /${activePath}` : 'Path: otomatis';
+      }
     }
 
     function buildUrlWithPath(cfg, pathOverride) {
       let base = (cfg.serverUrl || DEFAULT_SERVER_URL).replace(/\/+$/, '');
       const p = String(pathOverride || '').trim().replace(/^\/+/, '');
-      if (p) {
-        base += '/' + p;
-      }
+      if (p) base += '/' + p;
       if (cfg.kodeWilayah) {
         const sep = base.includes('?') ? '&' : '?';
         base += `${sep}kode=${encodeURIComponent(cfg.kodeWilayah)}&wilayah=${encodeURIComponent(cfg.kodeWilayah)}`;
@@ -388,41 +811,44 @@
         } catch (_) {}
       }
 
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 10000);
-      try {
-        const res = await fetch(url, {
-          method: method,
-          headers: headers,
-          body: method !== 'GET' ? body : undefined,
-          mode: 'cors',
-          signal: controller.signal
-        });
-        clearTimeout(timer);
-        return res;
-      } catch (_) {
-        clearTimeout(timer);
-        return await new Promise((resolve, reject) => {
-          const xhr = new XMLHttpRequest();
-          xhr.open(method, url, true);
-          xhr.timeout = 10000;
-          for (const [k, v] of Object.entries(headers)) {
-            try { xhr.setRequestHeader(k, v); } catch (_) {}
-          }
-          xhr.onload = () => {
-            const respText = xhr.responseText || '';
-            resolve({
-              ok: xhr.status >= 200 && xhr.status < 300,
-              status: xhr.status,
-              text: async () => respText,
-              json: async () => JSON.parse(respText)
-            });
-          };
-          xhr.onerror = () => reject(new Error(`Koneksi gagal ke ${url}`));
-          xhr.ontimeout = () => reject(new Error(`Timeout ke ${url}`));
-          xhr.send(method !== 'GET' ? body : null);
-        });
+      if (typeof fetch === 'function') {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), 10000) : null;
+        try {
+          const res = await fetch(url, {
+            method: method,
+            headers: headers,
+            body: method !== 'GET' ? body : undefined,
+            mode: 'cors',
+            signal: controller ? controller.signal : undefined
+          });
+          if (timer) clearTimeout(timer);
+          return res;
+        } catch (_) {
+          if (timer) clearTimeout(timer);
+        }
       }
+
+      return await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open(method, url, true);
+        xhr.timeout = 10000;
+        for (const [k, v] of Object.entries(headers)) {
+          try { xhr.setRequestHeader(k, v); } catch (_) {}
+        }
+        xhr.onload = () => {
+          const respText = xhr.responseText || '';
+          resolve({
+            ok: xhr.status >= 200 && xhr.status < 300,
+            status: xhr.status,
+            text: async () => respText,
+            json: async () => JSON.parse(respText)
+          });
+        };
+        xhr.onerror = () => reject(new Error(`Koneksi gagal ke ${url}`));
+        xhr.ontimeout = () => reject(new Error(`Timeout ke ${url}`));
+        xhr.send(method !== 'GET' ? body : null);
+      });
     }
 
     function getPathCandidates(cfg, preferredPath) {
@@ -441,29 +867,36 @@
       const belum = total - salur;
       const persen = total > 0 ? Math.round((salur / total) * 100) : 0;
 
-      document.getElementById('statTotal').textContent = total;
-      document.getElementById('statSalur').textContent = salur;
-      document.getElementById('statBelum').textContent = belum;
+      document.getElementById('statTotal').textContent = String(total);
+      document.getElementById('statSalur').textContent = String(salur);
+      document.getElementById('statBelum').textContent = String(belum);
       document.getElementById('statPersen').textContent = persen + '%';
       document.getElementById('progressBar').style.width = persen + '%';
 
-      document.getElementById('badgeAll').textContent = total;
-      document.getElementById('badgeSalur').textContent = salur;
-      document.getElementById('badgeBelum').textContent = belum;
+      document.getElementById('badgeAll').textContent = String(total);
+      document.getElementById('badgeSalur').textContent = String(salur);
+      document.getElementById('badgeBelum').textContent = String(belum);
     }
 
     function setFilter(filter) {
       currentFilter = filter;
       ['ALL', 'SALUR', 'BELUM'].forEach(f => {
         const el = document.getElementById('tab-' + f);
-        if (f === filter) el.classList.add('tab-active');
-        else el.classList.remove('tab-active');
+        if (!el) return;
+        if (f === filter) el.classList.add('active');
+        else el.classList.remove('active');
       });
       renderList();
     }
 
+    function clearSearch() {
+      const inp = document.getElementById('searchInput');
+      if (inp) inp.value = '';
+      renderList();
+    }
+
     function renderList() {
-      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
       const container = document.getElementById('listContainer');
       const empty = document.getElementById('emptyState');
 
@@ -483,40 +916,35 @@
 
       if (filtered.length === 0) {
         container.innerHTML = '';
-        empty.classList.remove('hidden');
+        empty.style.display = 'block';
         return;
       }
 
-      empty.classList.add('hidden');
+      empty.style.display = 'none';
       container.innerHTML = filtered.map((item, idx) => {
         const isSalur = item.status === 'SALUR';
         return `
-          <div class="bg-white rounded-xl p-3.5 shadow-sm border ${isSalur ? 'border-emerald-200' : 'border-slate-200'} transition">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-[11px] font-mono bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">${escapeHtml(item.regId || '#' + (idx+1))}</span>
-                  ${item.kategori ? `<span class="text-[10px] font-semibold bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full">${escapeHtml(item.kategori)}</span>` : ''}
-                  ${item.sumber ? `<span class="text-[10px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">${escapeHtml(item.sumber)}</span>` : ''}
+          <div class="item-card ${isSalur ? 'is-salur' : ''}">
+            <div class="item-top">
+              <div style="min-width:0; flex:1;">
+                <div class="item-meta">
+                  <span class="tag-id">${escapeHtml(item.regId || '#' + (idx + 1))}</span>
+                  ${item.kategori ? `<span class="tag-kat">${escapeHtml(item.kategori)}</span>` : ''}
+                  ${item.sumber ? `<span class="tag-id">${escapeHtml(item.sumber)}</span>` : ''}
                 </div>
-                <h3 class="font-bold text-slate-900 text-sm mt-1 truncate">${escapeHtml(item.nama)}</h3>
-                <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.alamat || 'Alamat tidak diisi')} ${item.hp ? '• ' + escapeHtml(item.hp) : ''}</p>
-                ${isSalur && item.waktuSalur ? `<p class="text-[11px] text-emerald-700 mt-1 font-medium">✓ Disalurkan: ${escapeHtml(item.waktuSalur)}</p>` : ''}
-                ${item.catatan ? `<p class="text-[11px] text-slate-500 italic mt-0.5">Ket: ${escapeHtml(item.catatan)}</p>` : ''}
+                <h3 class="item-name">${escapeHtml(item.nama)}</h3>
+                <p class="item-addr">${escapeHtml(item.alamat || 'Alamat tidak diisi')}${item.hp ? ' • ' + escapeHtml(item.hp) : ''}</p>
+                ${isSalur && item.waktuSalur ? `<p class="item-time">✓ Disalurkan: ${escapeHtml(item.waktuSalur)}</p>` : ''}
+                ${item.catatan ? `<p class="item-note">Ket: ${escapeHtml(item.catatan)}</p>` : ''}
               </div>
-              <div class="flex flex-col items-end gap-2 shrink-0">
-                <button onclick="toggleStatus('${item.uid}')"
-                  class="px-3 py-1.5 rounded-lg text-xs font-bold shadow-sm active:scale-95 transition ${
-                    isSalur
-                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                      : 'bg-amber-500 text-white'
-                  }">
+              <div class="item-right">
+                <button type="button" class="btn-salur ${isSalur ? 'done' : 'todo'}" onclick="toggleStatus('${escapeAttr(item.uid)}')">
                   ${isSalur ? '✓ Tersalurkan' : 'Salurkan'}
                 </button>
-                <div class="flex gap-2 text-[11px] text-slate-400">
-                  ${item.hp ? `<button onclick="kirimBuktiWA('${item.uid}')" class="text-emerald-600 font-semibold">WA</button>` : ''}
-                  <button onclick="openModalEdit('${item.uid}')" class="hover:text-slate-700">Edit</button>
-                  <button onclick="hapusData('${item.uid}')" class="hover:text-rose-600">Hapus</button>
+                <div class="item-links">
+                  ${item.hp ? `<button type="button" class="txt-link wa" onclick="kirimBuktiWA('${escapeAttr(item.uid)}')">WA</button>` : ''}
+                  <button type="button" class="txt-link" onclick="openModalEdit('${escapeAttr(item.uid)}')">Edit</button>
+                  <button type="button" class="txt-link del" onclick="hapusData('${escapeAttr(item.uid)}')">Hapus</button>
                 </div>
               </div>
             </div>
@@ -536,31 +964,27 @@
         item.waktuSalur = formatNow();
       }
       saveLocal();
-      const cfg = getConfig();
-      if (cfg.autoSync) {
-        pushToServer(true).catch(() => {});
-      }
+      if (getConfig().autoSync) pushToServer(true).catch(() => {});
     }
 
     function extractRecordsArray(raw) {
       if (Array.isArray(raw)) return raw;
       if (!raw || typeof raw !== 'object') return null;
-      if (Array.isArray(raw.mergedRecords)) return raw.mergedRecords;
-      if (Array.isArray(raw.records)) return raw.records;
-      if (Array.isArray(raw.data)) return raw.data;
-      if (raw.data && Array.isArray(raw.data.records)) return raw.data.records;
-      if (raw.data && Array.isArray(raw.data.items)) return raw.data.items;
-      if (Array.isArray(raw.pendaftar)) return raw.pendaftar;
-      if (Array.isArray(raw.penyaluran)) return raw.penyaluran;
-      if (Array.isArray(raw.items)) return raw.items;
-      if (Array.isArray(raw.result)) return raw.result;
+      for (const k of ['mergedRecords', 'records', 'data', 'pendaftar', 'penyaluran', 'items', 'result']) {
+        if (Array.isArray(raw[k])) return raw[k];
+      }
+      if (raw.data && typeof raw.data === 'object') {
+        for (const k of ['records', 'items', 'data']) {
+          if (Array.isArray(raw.data[k])) return raw.data[k];
+        }
+      }
       return null;
     }
 
     function normalizeIncomingRecord(item) {
       if (!item || typeof item !== 'object') return null;
       const nama = item.nama || item.nama_lengkap || item.nama_penerima || item.name || item.fullName || '';
-      if (!nama) return null;
+      if (!String(nama).trim()) return null;
 
       const regId = String(
         item.regId || item.nik || item.NIK || item.no_daftar || item.nomor_pendaftaran || item.id_pendaftar || item.kode || item.id || ''
@@ -597,7 +1021,7 @@
     }
 
     function mergeRecords(incomingRawList) {
-      const normalized = incomingRawList.map(normalizeIncomingRecord).filter(Boolean);
+      const normalized = (incomingRawList || []).map(normalizeIncomingRecord).filter(Boolean);
       const map = new Map();
 
       for (const existing of records) {
@@ -664,18 +1088,23 @@
 
     function setLog(msg, isError = false) {
       const prev = getConfig();
-      localStorage.setItem(CFG_KEY, JSON.stringify({ ...prev, lastSyncLog: msg }));
+      try {
+        localStorage.setItem(CFG_KEY, JSON.stringify({ ...prev, lastSyncLog: msg }));
+      } catch (e) {}
       const el = document.getElementById('syncLogText');
-      el.textContent = msg;
-      el.className = isError ? 'text-[11px] text-rose-700 font-semibold break-words' : 'text-[11px] text-indigo-900/90 break-words';
-
+      if (el) {
+        el.textContent = msg;
+        el.className = isError ? 'log-text err' : 'log-text';
+      }
       const badge = document.getElementById('badgeServerStatus');
-      if (isError) {
-        badge.textContent = 'Endpoint / Gagal';
-        badge.className = 'px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-semibold';
-      } else {
-        badge.textContent = 'Server Terhubung';
-        badge.className = 'px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold';
+      if (badge) {
+        if (isError) {
+          badge.textContent = 'Endpoint / Gagal';
+          badge.className = 'badge err';
+        } else {
+          badge.textContent = 'Server Terhubung';
+          badge.className = 'badge ok';
+        }
       }
     }
 
@@ -690,11 +1119,8 @@
         try {
           const res = await smartHttpRequest(url, { method: 'GET' });
           const txt = await res.text();
-          if (res.ok) {
-            found.push(`GET /${p} -> HTTP ${res.status}`);
-          } else {
-            lastErr = `GET /${p} -> HTTP ${res.status}: ${txt.slice(0, 80)}`;
-          }
+          if (res.ok) found.push(`GET /${p} -> HTTP ${res.status}`);
+          else lastErr = `GET /${p} -> HTTP ${res.status}: ${txt.slice(0, 80)}`;
         } catch (e) {
           lastErr = e.message;
         }
@@ -706,9 +1132,8 @@
 ${found.join('
 ')}`);
       } else {
-        setLog(`Tidak ada GET 200 di kandidat route. Terakhir: ${lastErr}`, true);
-        alert(`Tes GET belum menemukan route 200.
-Cek detail:
+        setLog(`Tidak ada GET 200. Terakhir: ${lastErr}`, true);
+        alert(`Tes GET belum menemukan route 200:
 ${lastErr}`);
       }
     }
@@ -786,10 +1211,10 @@ ${lastErr}`);
 
     async function syncServer(silent = false) {
       const btn = document.getElementById('btnSyncAll');
-      btn.textContent = '⏳ Sync...';
+      if (btn) btn.textContent = '⏳ Sync...';
       let pulled = false;
       let pushed = false;
-      let errDetails = [];
+      const errDetails = [];
 
       try {
         await pullFromServer(true);
@@ -805,14 +1230,14 @@ ${lastErr}`);
         errDetails.push(e.message);
       }
 
-      btn.textContent = '🔄 Sync Server';
+      if (btn) btn.textContent = '🔄 Sync Server';
 
       if (pulled || pushed) {
         const statusMsg = `Sync selesai (Tarik: ${pulled ? 'OK' : '404/Lewat'}, Kirim: ${pushed ? 'OK' : 'Gagal'}) • ${formatNow()}`;
         setLog(statusMsg, !pushed && !pulled);
         if (!silent) {
           alert(`Sinkronisasi Selesai!
-Tarik Server: ${pulled ? 'Berhasil' : 'Tidak ada data / 404'}
+Tarik Server: ${pulled ? 'Berhasil' : '404 / Kosong'}
 Kirim Rekap: ${pushed ? 'Berhasil' : 'Gagal'}
 Total Data Lokal: ${records.length}`);
         }
@@ -828,7 +1253,7 @@ Total Data Lokal: ${records.length}`);
       document.getElementById('editId').value = '';
       document.getElementById('formPendaftar').reset();
       document.getElementById('inpId').value = 'REG-' + String(records.length + 1).padStart(3, '0');
-      document.getElementById('modalForm').classList.remove('hidden');
+      document.getElementById('modalForm').classList.add('open');
     }
 
     function openModalEdit(uid) {
@@ -843,7 +1268,7 @@ Total Data Lokal: ${records.length}`);
       document.getElementById('inpKategori').value = item.kategori || '';
       document.getElementById('inpStatus').value = item.status || 'BELUM';
       document.getElementById('inpCatatan').value = item.catatan || '';
-      document.getElementById('modalForm').classList.remove('hidden');
+      document.getElementById('modalForm').classList.add('open');
     }
 
     function savePendaftar(e) {
@@ -893,11 +1318,16 @@ Total Data Lokal: ${records.length}`);
 
     function openModalTools() {
       loadConfig();
-      document.getElementById('modalTools').classList.remove('hidden');
+      document.getElementById('modalTools').classList.add('open');
     }
 
     function closeModal(id) {
-      document.getElementById(id).classList.add('hidden');
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('open');
+    }
+
+    function backdropClose(ev, id) {
+      if (ev.target && ev.target.id === id) closeModal(id);
     }
 
     function formatNow() {
@@ -908,6 +1338,10 @@ Total Data Lokal: ${records.length}`);
 
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function escapeAttr(str) {
+      return String(str || '').replace(/\/g, '\\').replace(/'/g, "\'");
     }
 
     function kirimBuktiWA(uid) {
@@ -951,55 +1385,120 @@ Update: ${formatNow()}
       window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
     }
 
+    function csvEscape(v) {
+      const s = String(v ?? '');
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+
     function exportExcel() {
       if (records.length === 0) return alert('Belum ada data untuk diexport.');
-      const rows = records.map((r, i) => ({
-        'No': i + 1,
-        'ID / NIK': r.regId || '',
-        'Nama Lengkap': r.nama || '',
-        'No HP': r.hp || '',
-        'Alamat / Wilayah': r.alamat || '',
-        'Kategori': r.kategori || '',
-        'Status Penyaluran': r.status === 'SALUR' ? 'Tersalurkan' : 'Belum Tersalurkan',
-        'Waktu Salur': r.waktuSalur || '',
-        'Sumber': r.sumber || '',
-        'Catatan': r.catatan || ''
-      }));
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Rekap Penyaluran');
-      XLSX.writeFile(wb, `Rekap_Penyaluran_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      const headers = ['No', 'ID / NIK', 'Nama Lengkap', 'No HP', 'Alamat / Wilayah', 'Kategori', 'Status Penyaluran', 'Waktu Salur', 'Sumber', 'Catatan'];
+      const lines = [headers.map(csvEscape).join(',')];
+      records.forEach((r, i) => {
+        lines.push([
+          i + 1,
+          r.regId || '',
+          r.nama || '',
+          r.hp || '',
+          r.alamat || '',
+          r.kategori || '',
+          r.status === 'SALUR' ? 'Tersalurkan' : 'Belum Tersalurkan',
+          r.waktuSalur || '',
+          r.sumber || '',
+          r.catatan || ''
+        ].map(csvEscape).join(','));
+      });
+      const csvContent = '﻿' + lines.join('
+');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Rekap_Penyaluran_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    function downloadTemplateExcel() {
-      const sample = [
-        { ID: 'REG-001', Nama: 'Budi Santoso', HP: '081234567890', Alamat: 'RT 01 RW 02', Kategori: 'Prioritas', Status: 'Tersalurkan', Catatan: 'Petugas A' },
-        { ID: 'REG-002', Nama: 'Siti Aminah', HP: '085612345678', Alamat: 'RT 03 RW 02', Kategori: 'Umum', Status: 'Belum', Catatan: '' }
+    function downloadTemplateCsv() {
+      const lines = [
+        'ID,Nama,HP,Alamat,Kategori,Status,Catatan',
+        'REG-001,Budi Santoso,081234567890,RT 01 RW 02,Prioritas,Tersalurkan,Petugas A',
+        'REG-002,Siti Aminah,085612345678,RT 03 RW 02,Umum,Belum,'
       ];
-      const ws = XLSX.utils.json_to_sheet(sample);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Template');
-      XLSX.writeFile(wb, 'Template_Pendaftar.xlsx');
+      const blob = new Blob(['﻿' + lines.join('
+')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Template_Pendaftar.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    function importExcel(e) {
-      const file = e.target.files[0];
+    function parseCsvLine(line, delim) {
+      const out = [];
+      let cur = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            cur += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === delim && !inQuotes) {
+          out.push(cur.trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    function importCsvFile(e) {
+      const file = e.target.files && e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = function(evt) {
         try {
-          const wb = XLSX.read(evt.target.result, { type: 'binary' });
-          const sheet = wb.Sheets[wb.SheetNames[0]];
-          const json = XLSX.utils.sheet_to_json(sheet);
-          const count = mergeRecords(json);
+          const text = String(evt.target.result || '').replace(/^﻿/, '');
+          const rows = text.split(/?
+/).filter(l => l.trim().length > 0);
+          if (rows.length < 2) return alert('File CSV kosong atau tidak memiliki data.');
+          const delim = rows[0].includes(';') && !rows[0].includes(',') ? ';' : ',';
+          const headers = parseCsvLine(rows[0], delim).map(h => h.toLowerCase());
+          const items = [];
+          for (let i = 1; i < rows.length; i++) {
+            const cols = parseCsvLine(rows[i], delim);
+            const obj = {};
+            headers.forEach((h, idx) => { obj[h] = cols[idx] ?? ''; });
+            items.push({
+              regId: obj.id || obj.nik || obj.no_daftar || '',
+              nama: obj.nama || obj.nama_lengkap || obj.name || '',
+              hp: obj.hp || obj.no_hp || obj.wa || '',
+              alamat: obj.alamat || obj.wilayah || '',
+              kategori: obj.kategori || obj.jenis || '',
+              status: obj.status || obj.status_penyaluran || 'BELUM',
+              catatan: obj.catatan || obj.petugas || obj.keterangan || ''
+            });
+          }
+          const count = mergeRecords(items);
           closeModal('modalTools');
           alert(`Berhasil mengimpor & menggabungkan ${count} data pendaftar.`);
           if (getConfig().autoSync) pushToServer(true).catch(() => {});
         } catch (err) {
-          alert('Gagal membaca file Excel/CSV: ' + err.message);
+          alert('Gagal membaca file CSV: ' + err.message);
         }
       };
-      reader.readAsBinaryString(file);
+      reader.readAsText(file);
       e.target.value = '';
     }
 
@@ -1020,7 +1519,10 @@ Update: ${formatNow()}
       closeModal('modalTools');
     }
 
-    init();
+    window.addEventListener('DOMContentLoaded', init);
+    if (document.readyState === 'interactive' || document.readyState === 'complete') {
+      init();
+    }
   </script>
 </body>
 </html>
