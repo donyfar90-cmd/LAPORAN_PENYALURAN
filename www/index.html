@@ -287,6 +287,36 @@
           </button>
         </div>
       </div>
+      <!-- Excel via Server -->
+      <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-200">
+        <h3 class="text-xs font-bold text-emerald-900 uppercase mb-1">Excel via Server (tersimpan di HP)</h3>
+        <p class="text-[11px] text-slate-500 mb-3">Export &amp; import diproses oleh server, jadi tetap jalan di HP tanpa library Excel. Hasil export tersimpan di folder <b>Download</b> HP. Import menerima .xlsx / .csv.</p>
+        <div class="grid grid-cols-2 gap-2 mb-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Data yang di-export</label>
+            <select id="srvxStatus" class="w-full text-xs border border-slate-300 rounded-lg px-2 py-2 bg-white">
+              <option value="ALL">Semua data</option>
+              <option value="BELUM">Belum disalurkan</option>
+              <option value="SUDAH">Sudah disalurkan</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Bila NIK sudah ada</label>
+            <select id="srvxMode" class="w-full text-xs border border-slate-300 rounded-lg px-2 py-2 bg-white">
+              <option value="skip">Lewati (aman)</option>
+              <option value="update">Perbarui data</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="srvxExport()" class="py-2.5 px-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">⬇ Export</button>
+          <button type="button" onclick="srvxTemplate()" class="py-2.5 px-2 rounded-xl bg-white border border-slate-300 text-slate-700 font-bold text-xs">📄 Template</button>
+          <label class="py-2.5 px-2 rounded-xl bg-slate-800 text-white font-bold text-xs text-center cursor-pointer">⬆ Import
+            <input type="file" id="srvxFile" accept=".xlsx,.csv,.txt" onchange="srvxImport(event)" class="hidden" />
+          </label>
+        </div>
+        <p id="srvxResult" class="text-[11px] text-slate-600 mt-3 break-words"></p>
+      </div>
     </div>
   </div>
 
@@ -1108,7 +1138,63 @@
       if (getConfig().autoSync) syncServer(true).catch(() => {});
     }
 
-    function openModalTools() {
+function srvxCfg() {
+      const c = getConfig(); return { url: c.serverUrl + (c.serverPath ? '/' + c.serverPath : ''), key: c.apiKey };
+    }
+    function srvxSay(msg) { const el = document.getElementById('srvxResult'); if (el) el.textContent = msg; }
+    function srvxBase(c) { return String(c.url || '').replace(/\/+$/, ''); }
+    function srvxUrl(path, params) {
+      const c = srvxCfg();
+      if (!c.url) { alert('Isi URL Server terlebih dahulu.'); return null; }
+      const q = new URLSearchParams(Object.assign({ key: c.key }, params || {}));
+      return srvxBase(c) + path + '?' + q.toString();
+    }
+    // Buka tautan unduhan di browser HP -> file otomatis tersimpan di folder Download
+    function srvxOpen(url) {
+      if (!url) return false;
+      try { const w = window.open(url, '_blank'); if (!w) window.location.href = url; }
+      catch (e) { window.location.href = url; }
+      return true;
+    }
+    function srvxExport() {
+      const st = document.getElementById('srvxStatus').value;
+      if (srvxOpen(srvxUrl('/api/export.xlsx', st === 'ALL' ? {} : { status: st }))) {
+        srvxSay('Mengunduh Excel dari server... cek notifikasi unduhan / folder Download di HP.');
+      }
+    }
+    function srvxTemplate() {
+      if (srvxOpen(srvxUrl('/api/template.xlsx'))) srvxSay('Mengunduh template Excel... cek folder Download di HP.');
+    }
+    async function srvxImport(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const c = srvxCfg();
+      if (!c.url) { alert('Isi URL Server terlebih dahulu.'); ev.target.value = ''; return; }
+      if (/\.xls$/i.test(file.name)) { srvxSay('Format .xls lama tidak didukung. Simpan ulang sebagai .xlsx atau .csv.'); ev.target.value = ''; return; }
+      const mode = document.getElementById('srvxMode').value;
+      srvxSay('Mengunggah ' + file.name + ' ke server...');
+      try {
+        const buf = await file.arrayBuffer();
+        const res = await fetch(srvxBase(c) + '/api/import?mode=' + mode, {
+          method: 'POST',
+          headers: { 'X-API-Key': c.key, 'Content-Type': 'application/octet-stream' },
+          body: buf
+        });
+        let j = {};
+        try { j = await res.json(); } catch (e) { throw new Error('Respon server tidak valid (HTTP ' + res.status + ')'); }
+        if (res.status === 401) throw new Error('API Key salah / berbeda dengan server');
+        if (!res.ok || !j.ok) throw new Error(j.error || ('HTTP ' + res.status));
+        srvxSay('Import selesai: ditambah ' + j.added + ', diperbarui ' + j.updated + ', dilewati ' + j.skipped +
+          (j.generatedNik ? ', ' + j.generatedNik + ' baris dibuatkan NIK otomatis' : '') + '. Total di server: ' + j.total + '.');
+        pullFromServer(true).catch(() => {});
+      } catch (e) {
+        srvxSay('Gagal import: ' + e.message);
+      } finally {
+        ev.target.value = '';
+      }
+    }
+
+        function openModalTools() {
       loadConfig();
       document.getElementById('modalTools').classList.remove('hidden');
     }
